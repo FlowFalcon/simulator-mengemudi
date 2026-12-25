@@ -101,15 +101,15 @@ function aksiSaran() {
   }
   if (id === 'tahan') return !m && !s.remTangan && diam ? A('Tarik rem tangan', 'remTangan', AKSI.remTangan) : null; const kp = t === 'manual' && nyata() && k.gigi > 0, v = Math.abs(k.u); if (kp && diam && KEN.kunci === 'penuh' && id !== 'gigi1' && !(id === 'remTangan')) return s.remTangan && id !== 'lepasRamp' ? A('Lepas rem tangan', 'remTangan', AKSI.remTangan) : A('Setengah kopling', 'kopling', () => AKSI.kopling('setengah'));
   if (sendiri && s.remTangan) return A('Lepas rem tangan', 'remTangan', AKSI.remTangan); if (kp && KEN.kunci === 'setengah' && v > 1.1 && id !== 'gigit') return A('Lepas kopling', 'kopling', () => AKSI.kopling('lepas')); if (kp && KEN.kunci === 'lepas' && KEN.kopling < .2 && KEN.rem + KEN.remDepan > .1 && v < (k.gigi > 1 ? 3.6 : 2)) return A('Tekan kopling', 'kopling', () => AKSI.kopling('penuh'));
-  if (KTU.gasT > 4 && diam && !KEN.rem && !BTU.buntu) return A('Kembali ke jalan', 'kembali', AKSI.keJalan); return null;
+  if (KTU.gasT > 4 && diam && !KEN.rem && !BTU.buntu && !BTU.tunggu && !BTU.celah) return A('Kembali ke jalan', 'kembali', AKSI.keJalan); return null;
 }
 
 // ── Bantuan jalur, tikungan, dan belokan ─────────────────────────────────
 // Mudah: kendaraan menjaga lajurnya, melambat sebelum tikungan, dan mengikuti belokan yang dipilih lewat sein.
 // Sedang: setir hanya diluruskan mengikuti jalan. Realistis: tanpa bantuan. Setir pemain selalu didahulukan.
-const BTU = { e: null, a: 0, kr: 0, kr0: 99, diam: 9, S: null, L0: null, L: null, K: null, vT: 99, buntu: false, lawan: 0, lepas: 0 };
+const BTU = { e: null, a: 0, kr: 0, kr0: 99, diam: 9, S: null, L0: null, L: null, K: null, vT: 99, buntu: false, lawan: 0, lepas: 0, G: null, tunggu: false, celah: false, sabar: 0, pelan: 0, ekor: null };
 const _b1 = {}, _b2 = {};
-function resetBantu() { Object.assign(BTU, { e: null, a: 0, kr: 0, kr0: 99, diam: 9, S: null, L0: null, L: null, K: null, vT: 99, buntu: false, lawan: 0 }); }
+function resetBantu() { Object.assign(BTU, { e: null, a: 0, kr: 0, kr0: 99, diam: 9, S: null, L0: null, L: null, K: null, vT: 99, buntu: false, lawan: 0, lepas: 0, G: null, tunggu: false, celah: false, sabar: 0, pelan: 0, ekor: null }); }
 function jalurBelok(S, L0, L, p) { // lengkung dari titik p {x,z,dx,dz} ke lajur ruas tujuan; b = -1 kiri, 1 kanan, 0 lurus
   const b = belokKe(S, L0, L), e = L.e, a = L.ujung ? -1 : 1, s = a > 0 ? e.trim0 : e.L - e.trim1, off = -a * (e.lajur.length > 1 && b > 0 ? e.lajur[1] : e.lajur[0]), q = titik(e, s, off, {}), K = []; let d = 0;
   const tambah = (x, z) => { const n = K.length; if (n) d += Math.hypot(x - K[n - 1].x, z - K[n - 1].z); K.push({ x, z, d }); }, D = Math.hypot(q.x - p.x, q.z - p.z) * (b ? .52 : .33), B = [p.x + p.dx * D, p.z + p.dz * D], C = [q.x - q.tx * a * D, q.z - q.tz * a * D];
@@ -124,17 +124,23 @@ function pilihCabang(S, L0, sein) { // cabang simpang menurut sein; tanpa sein b
   const C = S.lengan.filter(L => L !== L0), n = SESI.rute ? SESI.rute.seg[SESI.rute.i + 1] : null, c = C.filter(L => belokKe(S, L0, L) === sein); return n && c.find(L => L.e === n.e) || c[0] || (sein ? C.find(L => belokKe(S, L0, L) === 0) : null) || null;
 }
 function bantuSetir(dt) {
-  const { k, s } = PM, P = LALIN.pem, B = BTU, md = mudah(), m = k.sp.motor, v = Math.abs(k.u); B.vT = 99; B.buntu = false; if (Math.abs(KEN.stirP) > .06) B.diam = 0; else B.diam += dt;
+  const { k, s } = PM, P = LALIN.pem, B = BTU, md = mudah(), m = k.sp.motor, v = Math.abs(k.u); B.vT = 99; B.buntu = B.tunggu = B.celah = false; if (Math.abs(KEN.stirP) > .06) B.diam = 0; else B.diam += dt;
+  B.ekor = P && !nyata() ? lambatDiDepan(P) : null; B.pelan = B.ekor ? B.pelan + dt : 0;
   if (nyata() || !P || k.jatuh > 0 || KEN.mundur || k.u < -.1 || k.tuas === 'R' || k.gigi < 0) { B.e = B.K = B.L = null; return KEN.stirB = 0; }
   const e = P.e, alat = (KEN.gas > .62 ? 3.3 : 2.5) * clamp((k.muJalan || .92) / .8, .35, 1), akhir = SESI.langkah[SESI.i] && SESI.langkah[SESI.i].id === 'menepi'; let rr = null;
-  if (e && Math.abs(P.dot) > .3) {
+  const gb = md && diGerbang(P); if (gb && PANDU.jl && PANDU.jl.length > 2) B.G = PANDU.jl; else if (B.G && !(md && e === NET.merdekaBarat && -P.off > e.lajur[0] + .4)) B.G = null;        // jalur keluar gerbang diikuti sampai benar-benar masuk lajur kiri
+  if (B.G && (rr = ikutJalur(B.G, k, v)) !== null) {
+    B.vT = 4.2; B.e = B.S = B.L = B.K = null; const d = -(NET.merdekaBarat.half + P.L / 2 + .3) - P.z;       // d = jarak bemper depan ke tepi jalan raya
+    if (d > -.7 && d < 14 && !gerbangKosong(P)) { B.tunggu = d < 1.5; if (B.tunggu && v < 1) B.sabar += dt; B.vT = Math.min(B.vT, Math.sqrt(3 * Math.max(0, d - .1))); } else if (d > 14) B.sabar = 0;
+  } else if (e && Math.abs(P.dot) > .3) {
     const a = P.arah, kr = -P.off * a, sisa = (ujungS(e, a) - P.s) * a, tepi = e.half - P.W / 2 - .2, satu = e.lajur.length === 1;       // kr = jarak ke kiri dari garis tengah
-    if (B.e !== e || B.a !== a) { B.kr = B.K && B.L && B.L.e === e ? B.K.kr : kr; B.e = e; B.a = a; B.S = B.L0 = B.L = B.K = null; B.lawan = B.lepas = 0; }
-    const q = titik(e, P.s + a * clamp(v * .42, .8, 6), 0, _b1), yJ = yawKe(q.tx * a, q.tz * a), kk = q.k * a, vs = Math.sin(wrapPi(k.yaw - yJ)) * k.u;
+    if (B.e !== e || B.a !== a) { B.kr = B.K && B.L && B.L.e === e ? B.K.kr : clamp(kr, -tepi, tepi); B.e = e; B.a = a; B.S = B.L0 = B.L = B.K = null; B.lawan = B.lepas = 0; }
+    const q = titik(e, P.s + a * clamp(v * .42, .8, 6), 0, _b1), yJ = yawKe(q.tx * a, q.tz * a), kk = q.k * a, vs = Math.sin(wrapPi(k.yaw - yJ)) * k.u, M = LALIN.darurat, jM = M && M.e === e && M.arah === a && !satu ? (P.s - M.s) * a : -99, dar = jM > -6 && jM < 60 && kr > e.lajur[1] + .8;       // dar = ambulans mendekat dari belakang
     if (B.diam < .15) B.kr = clamp(kr + vs * .3, -tepi, tepi);
     else if (md && B.diam > .6) { // kembali halus ke tengah lajur, pindah lajur dengan sein, atau menepi
       let c = kr > -.2 ? e.lajur.reduce((x, y) => Math.abs(y - B.kr) < Math.abs(x - B.kr) ? y : x) : null, r = .5; const kiri = e.lajur[e.lajur.length - 1]; if (c === null) { B.lawan += dt; if (B.lawan > 2.6 || B.lepas) { c = kiri; r = 1; } } else B.lawan = 0; if (B.lepas) { r = 1.7; if (kr > kiri - .5) B.lepas = 0; } // lepas = baru melewati penghalang, langsung kembali ke lajur sendiri
       if (s.sein && !satu && kr > 0) { c = s.sein < 0 ? e.lajur[0] : e.lajur[1]; r = 1.25; } if (s.sein < 0 && (sisa > 52 || akhir) && (satu || kr > e.lajur[0] - .9) && v < 8.5) { c = tepi - .12; r = akhir ? 1.2 : .9; }
+      if (dar) { c = tepi - .15; r = 1.4; } // ikut menepi ke kiri sampai ambulansnya lewat
       const hal = satu ? HALANG.find(H => { const d = (H.s - P.s) * a; return H.e === e && H.sisi === -a && d > -H.w - P.L / 2 - 1 && (H.bendera ? H.buka === a && d < H.henti + 4 || d < H.w0 + 12 : d < H.w + P.L / 2 + 1 && kr < e.half - H.lebar - P.W / 2 + .3); }) : null;        // sudah di samping penghalang atau dipersilakan petugas: ikuti sisi yang terbuka
       if (hal) B.lepas = 1;
       const l = hal ? Math.max(e.half - hal.lebar - P.W / 2 - .5, P.W / 2 + .25 - e.half) : s.sein > 0 && satu && sisa > 40 ? lewatiKr(P, e, a, v) : null; if (l !== null) { if (!adaMenyusul(P, -l * a)) B.kr = toward(B.kr, l, 1.5 * dt); } else if (c !== null && sampingKosong(P, k, -c * a)) B.kr = toward(B.kr, c, r * dt);
@@ -145,6 +151,7 @@ function bantuSetir(dt) {
       if (B.S !== S || B.L !== L || Math.abs(B.kr0 - B.kr) > .35) { B.S = S; B.L0 = L0; B.L = L; B.kr0 = B.kr; B.K = null; if (L) { const p = titik(e, ujungS(e, a), -B.kr * a, {}); p.dx = p.tx * a; p.dz = p.tz * a; B.K = jalurBelok(S, L0, L, p); } }
       if (B.K && B.K.b) B.vT = Math.min(B.vT, Math.sqrt((m ? 26 : B.K.b < 0 ? 17 : 23) + 3 * Math.max(0, sisa - 3))); if (!L) { B.buntu = sisa < 42; B.vT = Math.min(B.vT, Math.sqrt(3 * Math.max(0, sisa - 1))); }
     } else B.S = B.L = B.K = null;
+    if (md && !satu && !akhir && s.sein && kr > 0 && sisa < 62) { const c = -a * e.lajur[s.sein < 0 ? 0 : 1], L0 = lengan(e, a); if (Math.abs(P.off - c) > .9 && (dar && s.sein > 0 || !sampingKosong(P, k, c))) { B.celah = true; B.vT = Math.min(B.vT, Math.sqrt(3 * Math.max(0, sisa + L0.trim - L0.henti - P.L / 2 - 8))); } }        // lajur yang dituju sein masih terisi: tunggu celahnya sebelum simpang, jangan berbelok memotong
     for (const d of [5, 11, 18, 27, 38]) { const c = Math.abs(titik(e, P.s + a * d, 0, _b2).k); if (c > .006) B.vT = Math.min(B.vT, Math.sqrt(alat / c + 3 * Math.max(0, d - 6))); }
     if (KEN.gas < .62) for (const L of NET.licin) if (L.e === e && Math.abs(L.off + kr * a) < L.hw + .4) { const d = (L.s - P.s) * a - L.w; if (d > -2 * L.w && d < 45) B.vT = Math.min(B.vT, Math.sqrt((L.jenis === 'oli' ? 30 : 46) + 3 * Math.max(0, d - 3))); }        // gas setengah ikut melambat sebelum bagian licin
     if (md) for (const H of HALANG) if (H.bendera && H.e === e) { const d = (H.s - P.s) * a; if (d < H.w + 45 && d > (B.lepas ? -H.henti - 8 : -H.w)) B.vT = Math.min(B.vT, Math.sqrt((KEN.gas < .62 ? 34 : 60) + 3 * Math.max(0, d - H.w - 3))); } // pelan di antara pekerja jalan
@@ -153,13 +160,13 @@ function bantuSetir(dt) {
     if (B.S !== P.simpang) { B.S = P.simpang; B.L = B.K = null; B.L0 = B.S.lengan.find(L => L.e === B.e) || null; }
     const L = !B.L0 ? null : B.L && B.K && B.K.b && !s.sein ? B.L : pilihCabang(B.S, B.L0, s.sein); if (L && (L !== B.L || !B.K || B.diam < .1)) { B.L = L; B.K = jalurBelok(B.S, B.L0, L, { x: k.x, z: k.z, dx: -Math.sin(k.yaw), dz: -Math.cos(k.yaw) }); }
     if (B.K) { rr = ikutJalur(B.K, k, v); if (B.K.b) B.vT = m ? 5.1 : B.K.b < 0 ? 4.1 : 4.8; }
-  } else if (md && diGerbang(P) && PANDU.jl && PANDU.jl.length > 2) { rr = ikutJalur(PANDU.jl, k, v); B.vT = 4.2; }
+  }
   const tj = rr === null || v < .3 ? 0 : k.stirUntuk(rr, true) * (1 - smooth(.05, .32, Math.abs(KEN.stirP))) * (md ? 1 : .6); return KEN.stirB = damp(KEN.stirB, tj, 14, dt);
 }
 function lewatiKr(P, e, a, v) { // sein kanan di belakang penghalang: jarak ke garis tengah yang perlu diambil, atau null bila belum aman
   let l = null, ujung = 0, gerak = 0, antre = 0; const kolom = A => !A.mogok && !A.tepi && LALIN.ag.some(B => B !== A && B.e === e && B.arah === a && !B.jalur && (B.s - A.s) * a > 0 && (B.s - A.s) * a < (A.L + B.L) / 2 + 8), cek = (d, p, kr) => { if (d > -p - 2.5 && d < p + 30) { l = l === null ? kr : Math.min(l, kr); ujung = Math.max(ujung, d + p); } };
   for (const H of HALANG) if (H.e === e && H.sisi === -a) cek((H.s - P.s) * a, H.w, e.half - H.lebar - P.W / 2 - .5);
-  const lH = l, uH = ujung; for (const A of LALIN.ag) if (A.e === e && A.arah === a && !A.jalur && A.v < Math.max(3.2, v - 1)) { const kr = -A.off * a; if (kr < -.4) continue; const d = (A.s - P.s) * a; if (d > -2 && d < 30) { if (A.macetZ || kolom(A)) antre = 1; if (A.v > .4) gerak = 1; } cek(d, (A.L + P.L) / 2, kr - (A.W + P.W) / 2 - .75); }        // antrean tidak untuk disalip
+  const lH = l, uH = ujung; for (const A of LALIN.ag) if (A.e === e && A.arah === a && !A.jalur && A.v < Math.max(3.2, v - 1)) { const kr = -A.off * a; if (kr < -.4) continue; const d = (A.s - P.s) * a; if (d > -2 && d < 30) { if (A.macetZ || kolom(A)) antre = 1; if (A.v > .4 && !A.J.pelan) gerak = 1; } cek(d, (A.L + P.L) / 2, kr - (A.W + P.W) / 2 - (A.J.pelan ? .5 : .75)); }        // antrean tidak untuk disalip
   if (antre) { l = lH; ujung = uH; gerak = 0; } if (l === null) return null; const T = (ujung + 9) / Math.max(v, 3.5), sdh = -P.off * a < l + .8; if (gerak && !sdh) for (let d = 0; d < ujung + 26; d += 8) if (Math.abs(titik(e, P.s + a * d, 0, _b2).k) > .016) return null; // jangan menyalip di tikungan
   if (!sdh && LALIN.ag.some(A => A.e === e && A.arah === -a && (A.s - P.s) * a > -3 && (A.s - P.s) * a < ujung + 8 + A.v * T)) return null; return Math.max(l, P.W / 2 + .25 - e.half);
 }
@@ -171,8 +178,18 @@ function perluRem() { // saatnya mengerem untuk sesuatu di depan; pedal remnya m
     for (const H of HALANG) if (H.e === e && H.sisi === -a && -P.off * a > e.half - H.lebar - P.W / 2) { const q = (H.s - P.s) * a - H.w - P.L / 2; if (q > -1) d = Math.min(d, q); }
     if ((a > 0 ? e.b : e.a) === 'A') { const L0 = lengan(e, a), q = (ujungS(e, a) - P.s) * a + L0.trim - L0.henti - P.L / 2; if (q > -.4 && lampuMerah(NET.simpang.A.lengan.indexOf(L0))[0] !== 'hijau') d = Math.min(d, q); } if (NET.rel[e.id]) { const q = (NET.rel[e.id] - P.s) * a - P.L / 2 - 5; if (q > -.5 && relTutup(e)) d = Math.min(d, q); }
   }
-  const s = Math.sin(k.yaw), c = Math.cos(k.yaw); for (const o of LALIN.gerak) if (!o.hantu && !o.kecil && Math.abs(o.x - k.x) < 34 && Math.abs(o.z - k.z) < 34) { const x = o.x - k.x, z = o.z - k.z, f = -x * s - z * c; if (f > 0 && Math.abs(x * c - z * s - k.rr * f * f / (2 * Math.max(v, 2)) * -1) < P.W / 2 + (o.r || .3) + .45) d = Math.min(d, f - k.sp.hz - .6); }
+  const s = Math.sin(k.yaw), c = Math.cos(k.yaw); for (const A of LALIN.ag) if ((A.jalur || A.e !== e) && Math.abs(A.x - k.x) < 30 && Math.abs(A.z - k.z) < 30) { // di simpang: kendaraan yang akan berada di jalur kita
+    const x = A.x - k.x, z = A.z - k.z, f = -x * s - z * c, w = A.yaw - k.yaw, sw = Math.abs(Math.sin(w)), cw = Math.abs(Math.cos(w)), q = f - (cw * A.L + sw * A.W) / 2 - k.sp.hz; if (f < 0 || q > 26) continue; const r = v - A.v * Math.cos(w); if (r < .8) continue;
+    const t = clamp(q / r, 0, 2.5), g = x * c - z * s - Math.sin(w) * A.v * t + k.rr * f * f / (2 * Math.max(v, 2)); if (Math.abs(g) < (sw * A.L + cw * A.W + P.W) / 2 + .15) d = Math.min(d, Math.max(0, q) * v / r);
+  }
+  for (const o of LALIN.gerak) if (!o.hantu && !o.kecil && Math.abs(o.x - k.x) < 34 && Math.abs(o.z - k.z) < 34) { const x = o.x - k.x, z = o.z - k.z, f = -x * s - z * c; if (f > 0 && Math.abs(x * c - z * s - k.rr * f * f / (2 * Math.max(v, 2)) * -1) < P.W / 2 + (o.r || .3) + .45) d = Math.min(d, f - k.sp.hz - .6); }
   return d < v * 1.05 + v * v / 5.6 + 1.2;
+}
+function gerbangKosong(P) { // lajur kiri jalan raya cukup kosong untuk keluar dari gerbang? setelah lama menunggu cukup tidak ada yang tepat di depan
+  const e = NET.merdekaBarat, s = proyeksi(P.x, P.z, 3, _b2).s + 3, t = BTU.sabar > 12 ? .8 : 3.6; return !LALIN.ag.some(A => { if (A.e !== e || A.arah < 0 || Math.max(-A.off, -(A.offT ?? A.off)) < 3.9) return false; const d = s - A.s; return d > -5 - A.L / 2 && d < A.L / 2 + 5 + A.v * t; });
+}
+function lambatDiDepan(P) { // sedang mengekor gerobak atau becak yang boleh dilewati?
+  const e = P.e, a = P.arah; if (!e || e.lajur.length > 1 || P.v > 3.2 || P.lepas || (ujungS(e, a) - P.s) * a < 45) return null; return LALIN.ag.find(A => { if (!A.J.pelan || A.e !== e || A.arah !== a || A.jalur || A.macetZ) return false; const d = (A.s - P.s) * a - (A.L + P.L) / 2; return d > -.5 && d < 9 && Math.abs(A.off - P.off) < (A.W + P.W) / 2 + .3; }) || null;
 }
 function adaMenyusul(P, off) { // kendaraan searah yang sedang lewat di sisi yang akan dituju
   const g = Math.sign(off - P.off); return LALIN.ag.some(A => { if (A.e !== P.e || A.jalur || A.arah !== P.arah || (A.off - P.off) * g < .35 || Math.abs(A.off - P.off) > (A.W + P.W) / 2 + 1) return false; const d = (A.s - P.s) * P.arah, l = (A.L + P.L) / 2; return d < l + .3 && d > -l - .5 - Math.max(0, A.v - P.v) * 1.4; });
@@ -180,7 +197,11 @@ function adaMenyusul(P, off) { // kendaraan searah yang sedang lewat di sisi yan
 function sampingKosong(P, k, off) { // aman bergeser sampai off? tidak ada kendaraan di samping atau halangan di depan
   if (Math.abs(off - P.off) < .5) return true; const lo = Math.min(P.off, off) - P.W / 2 - .3, hi = Math.max(P.off, off) + P.W / 2 + .3;
   for (const H of HALANG) if (H.e === P.e && H.sisi === -P.arah) { const d = (H.s - P.s) * P.arah; if (d > -H.w - 5 && d < H.w + 22 && off * -P.arah > P.e.half - H.lebar - P.W / 2 - .3) return false; }
-  for (const A of LALIN.ag) if (A.e === P.e && !A.jalur) { const d = (A.s - P.s) * P.arah, l = (A.L + P.L) / 2; if (A.off + A.W / 2 > lo && A.off - A.W / 2 < hi && d > -l - 3 - Math.max(0, A.v - P.v) * 2 && d < l + 5 + Math.max(0, P.v - (A.arah === P.arah ? A.v : -A.v)) * 1.8) return false; }
+  for (const A of LALIN.ag) if (A.e === P.e && !A.jalur) {
+    const d = (A.s - P.s) * P.arah, l = (A.L + P.L) / 2, sisi = (A.off - P.off) * Math.sign(off - P.off), dekat = Math.max(0, P.v - (A.arah === P.arah ? A.v : -A.v)) * 1.8;
+    if (sisi < .1) { const perlu = (A.W + P.W) / 2 + .15 + sisi; if (A.arah === P.arah && perlu > 0 && d > 0 && d < l + Math.min(5, perlu * 3 + .6) + dekat) return false; continue; }        // bukan di sisi yang dituju: menjauh darinya selalu boleh, kecuali terlalu mepet di belakang kendaraan searah
+    if (A.off + A.W / 2 > lo && A.off - A.W / 2 < hi && d > -l - 3 - Math.max(0, A.v - P.v) * 2 && d < l + 5 + dekat) return false;
+  }
   for (const o of LALIN.gerak) if (!o.hantu && !o.kecil && Math.hypot(o.x - k.x, o.z - k.z) < 16) { const q = proyeksi(o.x, o.z, 1, _b2); if (q && q.e === P.e && q.off > lo - .3 && q.off < hi + .3 && (q.s - P.s) * P.arah > -2) return false; }
   return true;
 }
@@ -200,6 +221,7 @@ function siapkanOto(g, dt) { // perlengkapan jalan disiapkan saat gas ditekan; g
 function aturLaju(v) { // gas setengah = laju santai sesuai batas jalan; laju diturunkan sebelum tikungan
   const { k, inp } = PM, P = LALIN.pem, g = KEN.gas, L = SESI.langkah[SESI.i], penuh = g > .62, tj = Math.max(0, Math.sin(k.lereng || 0) * (KEN.mundur ? -1 : 1));
   const batas = KEN.mundur ? penuh ? 3.4 : 1.7 : L && L.v ? L.v / 3.6 + (penuh ? 3 : .4) : penuh ? 99 : P.e ? P.e.limit / 3.6 - .6 : P.jenis === 'lapangan' ? 6 : 5.5, vT = Math.min(batas, BTU.vT);
+  if ((BTU.tunggu || BTU.celah) && BTU.vT < .6 && v < 1.2) { inp.gas = 0; inp.rem = Math.max(inp.rem, .35); if (k.sp.motor) inp.remDepan = Math.max(inp.remDepan, .2); return; }       // memberi jalan di mulut gerbang atau menunggu celah
   if (KEN.rem > .1) inp.gas = 0; if (g > .02 && inp.gas) { const q = (vT - v) * .42 + .1 + tj * 3; inp.gas = clamp(q, 0, penuh ? 1 : Math.max(lerp(.30, g, smooth(0, 2.2, v)), clamp(tj * 6.5) * smooth(7, 3.5, v))); }
   if (v > BTU.vT + .5 && !KEN.mundur) { const r = clamp((v - BTU.vT - .5) * .17 + .04, 0, .5); inp.gas = 0; inp.rem = Math.max(inp.rem, r); if (k.sp.motor) inp.remDepan = Math.max(inp.remDepan, r * .7); } else if (g < .02 && v > .3) inp.rem = Math.max(inp.rem, .06);
 }

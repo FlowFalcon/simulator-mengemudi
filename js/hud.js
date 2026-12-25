@@ -56,6 +56,9 @@ function kilatMerah(v) { if (MESIN.pasca) { const u = MESIN.pasca.gabung.uniform
 function sebabDiam() {
   const { k, s } = PM, m = k.sp.motor, t = k.sp.trans, b = (a, c) => KEN.papan ? `${a} (${c})` : a, L = SESI.langkah[SESI.i], kk = L && L.k || [], v = Math.abs(k.u); if (k.jatuh > 0) return { t: 'Motor jatuh. Sebentar lagi berdiri.' }; if (k.starter > 0 || SESI.selesai || L && L.ajar) return null;
   if (BTU.buntu && v < 5) { const n = SESI.navi, d = n && n.belok; return { t: d ? `Nyalakan ${b(d < 0 ? 'sein kiri' : 'sein kanan', kSein(d))} untuk belok.` : `Ujung jalan. ${KEN.papan ? `Tekan ${kSein(-1)} untuk belok kiri atau ${kSein(1)} untuk belok kanan.` : 'Nyalakan sein kiri atau kanan untuk memilih arah.'}`, s: d ? [d < 0 ? 'tbSeinKi' : 'tbSeinKa'] : ['tbSeinKi', 'tbSeinKa'] }; }
+  if (BTU.tunggu && v < 1.5 && KTU.gasT > .2) return { t: 'Beri jalan dulu. Tunggu jalan raya kosong.' };
+  if (BTU.celah && v < 2 && KTU.gasT > .2) return { t: `Tunggu celah untuk pindah ke lajur ${s.sein < 0 ? 'kiri' : 'kanan'}.` };
+  if (BTU.pelan > 4 && BTU.ekor) return s.sein > 0 ? { t: 'Tunggu jalur lawan kosong, lalu lewati.' } : { t: `${BTU.ekor.jenis === 'becak' ? 'Becak' : 'Gerobak'} di depan pelan. Nyalakan ${b('sein kanan', kSein(1))} untuk melewatinya.`, s: ['tbSeinKa'] };
   { const H = PROYEK.H, P = LALIN.pem; if (H && P.e === H.e && v < 1 && H.buka !== P.arah) { const j = jarakHenti(H, P, P.arah); if (j > -3 && j < 14) return { t: 'Tunggu papan hijau dari petugas.' }; } }
   if (!mudah()) {
     if (!k.hidup) return KTU.diamT > 1.6 ? { t: 'Mesin mati.', a: 1 } : null; if (s.remTangan && (v > 2.5 || KTU.gasT > .7)) return { t: 'Rem tangan masih aktif.', a: 1 };
