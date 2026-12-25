@@ -1,0 +1,68 @@
+'use strict';
+// ── Atlas papan nama, spanduk, dan rambu lalu lintas ─────────────────────
+const ATLAS = { S: 2048, x: 2, y: 2, h: 0, m: new Map() };
+function mulaiAtlas() { const c = document.createElement('canvas'); c.width = c.height = ATLAS.S; ATLAS.c = c; ATLAS.g = c.getContext('2d'); }
+function papan(kunci, w, h, gambar) {        // sewa petak di atlas, gambar sekali saja
+  let r = ATLAS.m.get(kunci); if (r) return r; const A = ATLAS; w = Math.round(w); h = Math.round(h);
+  if (A.x + w + 4 > A.S) { A.x = 2; A.y += A.h + 4; A.h = 0; } if (A.y + h + 4 > A.S) { console.warn('atlas penuh', kunci); return ATLAS.m.values().next().value; }
+  const g = A.g; g.save(); g.translate(A.x, A.y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); gambar(g, w, h); g.restore();
+  r = { u0: A.x / A.S, u1: (A.x + w) / A.S, v0: 1 - (A.y + h) / A.S, v1: 1 - A.y / A.S, w, h }; A.x += w + 4; A.h = Math.max(A.h, h); A.m.set(kunci, r); return r;
+}
+function tulis(g, t, x, y, maks, px, font = 'Overpass', tebal = 800, rata = 'center') { g.textAlign = rata; g.textBaseline = 'middle'; g.font = `${tebal} ${px}px ${font}, "Arial Narrow", Arial, sans-serif`; const w = g.measureText(t).width; if (w > maks) g.font = `${tebal} ${px * maks / w}px ${font}, "Arial Narrow", Arial, sans-serif`; g.fillText(t, x, y); }
+function noda(g, w, h, k = .12, R = Math.random) { for (let i = 0; i < w * h / 900; i++) { g.fillStyle = `rgba(${R() < .5 ? '40,34,24' : '255,255,250'},${R() * k})`; g.beginPath(); g.ellipse(R() * w, R() * h, 1 + R() * 7, 1 + R() * 3, R() * 3, 0, 7); g.fill(); } const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(0,0,0,.10)'); q.addColorStop(.2, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(50,40,20,.16)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }
+
+// [judul, keterangan, latar, warna judul, warna keterangan, gaya]
+const TOKO = [
+  ['TOKO BERKAH JAYA', 'Sembako · Plastik · Snack', '#d9251c', '#fff', '#ffe04a'], ['APOTEK SEHAT SENTOSA', 'Buka 24 jam · Resep dokter', '#0c7a43', '#fff', '#d8ffe8'], ['BENGKEL PAK DHE', 'Servis · Ganti oli · Tambal ban', '#f3c313', '#1b1b1b', '#b3140d'],
+  ['FOTOCOPY CAHAYA', 'Print · Jilid · ATK', '#1453a3', '#ffe23d', '#fff'], ['RM PADANG SALERO BUNDO', 'Masakan Minang asli', '#a5161b', '#ffd33a', '#fff'], ['TB. MAJU MAPAN', 'Bahan bangunan · Cat · Besi', '#0e5fb5', '#fff', '#ffe23d'], ['LAUNDRY KILOAN WANGI', 'Rp6.000/kg · Antar jemput', '#eaf4fb', '#0b66b0', '#d6336c'],
+  ['BINTANG CELL', 'Pulsa · Kuota · Servis HP', '#e8431f', '#fff', '#fff27a'], ['BARBERSHOP MAS JOKO', 'Potong rapi · Cukur', '#17191c', '#fff', '#f0c048'], ['TOKO EMAS KENCANA', 'Jual beli · Gadai', '#7a0f14', '#ffd75a', '#ffe9ad'], ['KLINIK GIGI CERIA', 'Senin–Sabtu 09.00–20.00', '#ffffff', '#0a8a8f', '#444'], ['ROTI SARI RASA', 'Roti hangat tiap hari', '#f6e3b8', '#8a3a10', '#5b2a0c'],
+  ['OPTIK TERANG', 'Periksa mata gratis', '#123a7d', '#fff', '#bfe0ff'], ['SALON AYU', 'Rias pengantin · Creambath', '#f4b6c8', '#8a1244', '#5d0d30'], ['TOKO BUKU PELITA', 'Buku · Alat tulis · Seragam', '#1c6b52', '#fff', '#ffe680'], ['ANDALAN MOTOR', 'Kredit · Tunai · Servis resmi', '#c8102e', '#fff', '#fff'], ['KOPI TUBRUK', 'Ngopi dulu, baru jalan', '#3a2417', '#f3dcb4', '#e2b26a'],
+  ['MIE AYAM PAK KUMIS', 'Bakso · Es teh · Es jeruk', '#13803f', '#ffe34a', '#fff'], ['GEPREK MBAK SRI', 'Pedas level 1–10', '#d8200f', '#ffe02e', '#fff'], ['WARTEG BAHARI INDAH', 'Murah · Kenyang · Bersih', '#0f7fc0', '#fff', '#fff27a'], ['ELEKTRONIK SINAR', 'TV · Kulkas · Kipas', '#20308f', '#ffd92e', '#fff'], ['BANK DESA MAKMUR', 'Tabungan · Kredit usaha', '#0b3d7a', '#fff', '#ffc72c'],
+  ['SEAFOOD 99', 'Ikan bakar · Kepiting', '#0a4f8f', '#ffe23d', '#ff9f8a'], ['PET SHOP MIAW', 'Pakan · Grooming', '#ffd23f', '#2a2a72', '#c0392b'], ['TOKO KAIN MURNI', 'Grosir dan eceran', '#5a2a86', '#fff', '#ffd6ff'], ['VARIASI MOBIL PRIMA', 'Kaca film · Audio · Jok', '#111', '#ff3b30', '#fff'],
+];
+function papanToko(i) { const t = TOKO[i % TOKO.length]; return papan('toko' + i % TOKO.length, 330, 78, (g, w, h) => { g.fillStyle = t[2]; g.fillRect(0, 0, w, h); if (i % 3 === 0) { g.fillStyle = t[4]; g.globalAlpha = .9; g.fillRect(0, h - 22, w, 22); g.globalAlpha = 1; g.fillStyle = t[3]; tulis(g, t[0], w / 2, 30, w - 20, 36, 'Anton', 400); g.fillStyle = t[2]; tulis(g, t[1], w / 2, h - 10, w - 24, 15); } else { g.fillStyle = t[3]; tulis(g, t[0], w / 2, 32, w - 20, 34, i % 3 === 1 ? 'Overpass' : 'Anton', i % 3 === 1 ? 900 : 400); g.fillStyle = t[4]; tulis(g, t[1], w / 2, 61, w - 30, 16, 'Overpass', 700); } g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.strokeRect(2, 2, w - 4, h - 4); noda(g, w, h, .10); }); }
+const WARUNG = [['WARUNG BU TINI', 'Kopi · Mie instan · Gorengan', '#e23a1c', '#fff'], ['WARUNG MAKAN SEDERHANA', 'Nasi campur · Es teh', '#0f8a4a', '#fff36b'], ['PULSA & BENSIN ECERAN', 'Rp12.000/liter', '#ffd21f', '#b3140d'], ['TAMBAL BAN 24 JAM', 'Tubeless · Isi angin', '#161616', '#ffe11a'], ['ES KELAPA MUDA', 'Segar langsung dari pohon', '#1b9e58', '#fff'], ['WARUNG KOPI PUNCAK', 'Jagung bakar · Bandrek', '#7a3315', '#ffe7b0'], ['SATE KAMBING PAK HAJI', 'Gulai · Tongseng', '#a01414', '#ffe04a'], ['BUAH SEGAR', 'Mangga · Rambutan · Jeruk', '#f08a1d', '#fff'], ['SOTO AYAM BU YAH', 'Buka pagi 06.00', '#f7d21c', '#1c6b2f'], ['CUCI MOTOR KILAT', 'Rp15.000 · Salju', '#0c62b8', '#fff']];
+function papanWarung(i) { const t = WARUNG[i % WARUNG.length]; return papan('warung' + i % WARUNG.length, 250, 64, (g, w, h) => { g.fillStyle = t[2]; g.fillRect(0, 0, w, h); g.fillStyle = t[3]; tulis(g, t[0], w / 2, 27, w - 14, 30, 'Anton', 400); tulis(g, t[1], w / 2, 51, w - 20, 14, 'Overpass', 700); noda(g, w, h, .22); }); }
+function papanUmum(kunci, w, h, latar, baris, garis) { return papan(kunci, w, h, (g) => { g.fillStyle = latar; g.fillRect(0, 0, w, h); if (garis) { g.strokeStyle = garis; g.lineWidth = Math.max(2, h * .035); g.strokeRect(h * .05, h * .05, w - h * .1, h - h * .1); } for (const [t, y, px, c, f, tb] of baris) { g.fillStyle = c; tulis(g, t, w / 2, y * h, w - h * .22, px * h, f || 'Overpass', tb || 800); } noda(g, w, h, .10); }); }
+
+// ── Rambu ──
+const KUNING = '#f7c500', MERAHR = '#cf1a1f', BIRUR = '#0a4fa3', HIJAUR = '#00693c';
+function ikon(g, n) { // digambar pada kotak -50..50
+  g.lineWidth = 9; g.lineCap = 'butt'; g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#111'; const P = (...p) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); }; const panah = (x, y, a, s = 12) => { g.save(); g.translate(x, y); g.rotate(a); P([0, -s], [s * .85, s * .6], [-s * .85, s * .6]); g.fill(); g.restore(); };
+  switch (n) {
+    case 'lampu': g.fillRect(-13, -34, 26, 68); ['#e02020', '#ffb000', '#1fbf4f'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(0, -21 + i * 21, 8, 0, 7); g.fill(); }); break;
+    case 'simpang4': P([0, 34], [0, -34]); g.lineWidth = 12; g.stroke(); P([-30, 0], [30, 0]); g.stroke(); break;
+    case 'simpang3': P([0, 34], [0, -34]); g.lineWidth = 12; g.stroke(); P([0, 0], [30, 0]); g.stroke(); break;
+    case 'kananTajam': P([-14, 32], [-14, -6], [12, -6]); g.stroke(); panah(22, -6, Math.PI / 2, 15); break;
+    case 'kiriTajam': P([14, 32], [14, -6], [-12, -6]); g.stroke(); panah(-22, -6, -Math.PI / 2, 15); break;
+    case 'berkelok': P([-8, 34], [-8, 16], [10, 2], [10, -8], [-6, -18]); g.stroke(); panah(-6, -28, 0, 13); break;
+    case 'tanjakan': P([-32, 24], [32, 24], [32, -20]); g.closePath(); g.fill(); g.save(); g.translate(-10, -10); g.rotate(-.6); g.fillRect(-15, -7, 30, 10); g.fillRect(-8, -15, 18, 9); g.restore(); break;
+    case 'turunan': P([-32, -20], [-32, 24], [32, 24]); g.closePath(); g.fill(); g.save(); g.translate(10, -10); g.rotate(.6); g.fillRect(-15, -7, 30, 10); g.fillRect(-10, -15, 18, 9); g.restore(); break;
+    case 'orang': case 'anak': { const o = (x, s) => { g.save(); g.translate(x, 4); g.scale(s, s); g.beginPath(); g.arc(0, -28, 6.5, 0, 7); g.fill(); g.lineWidth = 8; P([0, -20], [0, 4]); g.stroke(); g.lineWidth = 6; P([-10, 24], [0, 3], [11, 23]); g.stroke(); P([-12, -4], [0, -16], [12, -6]); g.stroke(); g.restore(); }; if (n === 'anak') { o(-11, .95); o(13, .75); } else o(0, 1.05); break; }
+    case 'polisiTidur': P([-34, 16], [-14, 16], [-8, 4], [8, 4], [14, 16], [34, 16]); g.lineWidth = 8; g.stroke(); g.fillRect(-34, 14, 68, 7); break;
+    case 'licin': g.fillRect(-15, -20, 30, 13); g.fillRect(-10, -30, 20, 12); for (const x of [-10, 10]) { g.beginPath(); g.lineWidth = 5; for (let y = 0; y <= 32; y += 2) g.lineTo(x + Math.sin(y * .32) * 7, -4 + y); g.stroke(); } break;
+    case 'sapi': g.fillRect(-24, -10, 40, 20); g.fillRect(14, -19, 15, 13); for (const x of [-22, -12, 6, 13]) g.fillRect(x, 8, 5, 20); P([-24, -8], [-31, 8]); g.lineWidth = 3; g.stroke(); P([18, -19], [14, -27]); g.stroke(); P([26, -19], [31, -27]); g.stroke(); break;
+    case 'kereta': g.fillRect(-22, -22, 34, 34); g.fillStyle = KUNING; g.fillRect(-15, -15, 9, 11); g.fillRect(-2, -15, 9, 11); g.fillStyle = '#111'; g.fillRect(12, -4, 16, 16); g.fillRect(19, -16, 6, 12); for (const x of [-15, 0, 15]) { g.beginPath(); g.arc(x, 19, 7, 0, 7); g.fill(); } break;
+    case 'pekerja': g.beginPath(); g.arc(4, -26, 7, 0, 7); g.fill(); g.lineWidth = 8; P([2, -18], [-6, 4], [-14, 28]); g.stroke(); P([-6, 4], [10, 26]); g.stroke(); g.lineWidth = 5; P([0, -12], [18, 0], [-22, 14]); g.stroke(); P([14, 28], [24, 12], [34, 28]); g.closePath(); g.fill(); break;
+    case 'seru': g.fillRect(-6, -30, 12, 40); g.beginPath(); g.arc(0, 22, 7, 0, 7); g.fill(); break;
+    case 'menyempit': P([-18, 32], [-18, 8], [-8, -8], [-8, -32]); g.stroke(); P([18, 32], [18, 8], [8, -8], [8, -32]); g.stroke(); break;
+  }
+}
+function rambuPeringatan(n) { return papan('p_' + n, 92, 92, (g, w) => { g.clearRect(0, 0, w, w); g.translate(w / 2, w / 2); g.rotate(Math.PI / 4); g.fillStyle = '#111'; const s = w * .345; g.beginPath(); g.roundRect(-s, -s, s * 2, s * 2, 7); g.fill(); g.fillStyle = KUNING; g.beginPath(); g.roundRect(-s + 1.5, -s + 1.5, s * 2 - 3, s * 2 - 3, 6); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 3.5; g.beginPath(); g.roundRect(-s + 5, -s + 5, s * 2 - 10, s * 2 - 10, 4); g.stroke(); g.rotate(-Math.PI / 4); g.scale(.62, .62); ikon(g, n); }); }
+function rambuBulat(n) {
+  return papan('b_' + n, 88, 88, (g, w) => {
+    g.clearRect(0, 0, w, w); g.translate(w / 2, w / 2); const R = w / 2 - 1; const lingkar = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); };
+    if (/^\d/.test(n)) { lingkar(R, MERAHR); lingkar(R * .77, '#fff'); g.fillStyle = '#111'; tulis(g, n, 0, 3, 60, 42, 'Overpass', 900); }
+    else if (n === 'masuk') { lingkar(R, '#fff'); lingkar(R * .96, MERAHR); g.fillStyle = '#fff'; g.fillRect(-R * .68, -8, R * 1.36, 16); }
+    else if (n === 'parkir' || n === 'stop') { lingkar(R, MERAHR); lingkar(R * .80, '#fff'); g.fillStyle = '#111'; tulis(g, n === 'parkir' ? 'P' : 'S', 0, 4, 60, 48, 'Overpass', 900); g.strokeStyle = MERAHR; g.lineWidth = 8; g.beginPath(); g.moveTo(-26, -26); g.lineTo(26, 26); g.stroke(); }
+    else if (n === 'kiri') { lingkar(R, '#fff'); lingkar(R * .95, BIRUR); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 10; g.save(); g.rotate(-2.35); g.beginPath(); g.moveTo(0, 24); g.lineTo(0, -8); g.stroke(); g.beginPath(); g.moveTo(0, -28); g.lineTo(17, -4); g.lineTo(-17, -4); g.fill(); g.restore(); }
+  });
+}
+function rambuChevron(kanan) { return papan('chev' + kanan, 70, 88, (g, w, h) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, h); g.fillStyle = KUNING; g.beginPath(); const p = [[10, 6], [36, 6], [62, 44], [36, 82], [10, 82], [36, 44]]; p.forEach(([x, y], i) => { x = kanan ? x : w - x; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill(); }); }
+function rppj(kunci, baris, w = 330, h = 150) { // rambu pendahulu petunjuk jurusan: [panah, teks]
+  return papan('rppj' + kunci, w, h, g => { g.fillStyle = HIJAUR; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 10); g.stroke(); const n = baris.length, q = (h - 24) / n; baris.forEach(([p, t], i) => { const y = 12 + q * (i + .5); g.save(); g.translate(p === 'kanan' ? w - 40 : 40, y); g.rotate(p === 'kanan' ? Math.PI / 2 : p === 'kiri' ? -Math.PI / 2 : 0); g.fillStyle = '#fff'; g.fillRect(-4, -4, 8, 22); g.beginPath(); g.moveTo(0, -19); g.lineTo(14, 0); g.lineTo(-14, 0); g.fill(); g.restore(); g.fillStyle = '#fff'; tulis(g, t, p === 'kanan' ? w - 72 : 72, y + 2, w - 100, Math.min(32, q * .7), 'Overpass', 800, p === 'kanan' ? 'right' : 'left'); if (i) { g.fillRect(14, 12 + q * i - 1, w - 28, 2); } }); });
+}
+function namaJalan(t) { return papan('nj' + t, 190, 40, (g, w, h) => { g.fillStyle = HIJAUR; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#fff'; tulis(g, t.replace('Jl. ', 'JL. ').toUpperCase(), w / 2, h / 2 + 2, w - 16, 21); }); }
+function silangKereta() { return papan('silangKA', 120, 100, (g, w, h) => { g.clearRect(0, 0, w, h); g.translate(w / 2, h / 2); for (const a of [.62, -.62]) { g.save(); g.rotate(a); g.fillStyle = MERAHR; g.fillRect(-58, -11, 116, 22); g.fillStyle = '#fff'; g.fillRect(-55, -8, 110, 16); g.fillStyle = MERAHR; g.fillRect(-20, -8, 14, 16); g.fillRect(8, -8, 14, 16); g.restore(); } }); }
+function plat(t) { return papan('plat' + t, 118, 42, (g, w, h) => { g.fillStyle = '#f4f4ef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111'; g.lineWidth = 2; g.strokeRect(2, 2, w - 4, h - 4); g.fillStyle = '#111'; tulis(g, t, w / 2, 17, w - 12, 25, 'Overpass', 900); tulis(g, '12·29', w / 2, 34, 50, 10, 'Overpass', 700); }); }
+function teksAtlas() { const t = teksDari(ATLAS.c, true, false); t.anisotropy = MUTU.aniso; return t; }
