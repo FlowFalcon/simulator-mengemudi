@@ -10,6 +10,7 @@ function siapkanRintangan() {
   for (const [s, o, r, d] of [[70, 2.2, .5, .06], [182, -2.4, .55, .07], [206, 1.8, .5, .06]]) lb(N.pasar, s, o, r, d);
   // genangan / banjir: ratakan jalan di sekitarnya lalu cekungkan
   const e = N.lingkar, B = N.banjir = { e, s: 538, w: 27, d: .36 }, i0 = Math.round(B.s / e.ds), y0 = e.Y[i0]; for (let i = 0; i < e.n; i++) { const d = Math.abs(i * e.ds - B.s); e.Y[i] = lerp(y0, e.Y[i], smooth(B.w + 2, B.w + 34, d)); } B.y = y0 - .055;
+  N.genang.push(B); siapkanBanjir();
   N.galian = { e: N.lingkar, s: 222, w: 30, sisi: -1, lebar: 3.7 };        // satu lajur ditutup penuh, dijaga petugas buka-tutup
   N.gabah = { e: N.desa, s: 322, w: 13, sisi: -1, lebar: 1.35 };
   { const g = N.galian; HALANG.push({ e: g.e, s: g.s, w: g.w + 6, w0: g.w, sisi: g.sisi, lebar: g.lebar + .15, bendera: 1, henti: g.w + 28, buka: 1, tuju: 1, t: 12, jeda: 0 }); } { const g = N.gabah; HALANG.push({ e: g.e, s: g.s, w: g.w + 3, w0: g.w, sisi: g.sisi, lebar: g.lebar }); }
@@ -25,6 +26,7 @@ function buatRintangan(grup) {
   const ml = pasang(new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, depthWrite: false }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(1.,.05,uBasah*smoothstep(.75,1.,diffuseColor.a));diffuseColor.rgb*=1.-.5*uBasah;'); }, 'lubang'); const me = new THREE.Mesh(G.jadi(), ml); me.receiveShadow = true; me.renderOrder = 2; grup.add(me);
   // genangan air
   { const B = N.banjir, e = B.e, A = new Bentuk(), n = 24, W = e.half + 5; for (let i = 0; i < n; i++) { const s0 = B.s - B.w + 2 * B.w * i / n, s1 = B.s - B.w + 2 * B.w * (i + 1) / n, f = (s, o) => { const q = titik(e, s, o, {}); return [q.x, B.y, q.z]; }; A.quad(f(s0, -W), f(s0, W), f(s1, W), f(s1, -W)); } const m = new THREE.Mesh(A.jadi(), bahanAir({ c: 0x4a3f2a, a: .84, riak: '.07' })); m.renderOrder = 3; grup.add(m); for (const s of [B.s - 34, B.s + 34]) for (const d of [-1, 1]) if ((s < B.s) === (d > 0)) rambu(e, s, d, papanUmum('banjir', 200, 78, '#f7c500', [['AWAS GENANGAN AIR', .34, .36, '#111'], ['PELAN · GAS STABIL', .72, .28, '#111']], '#111'), 1.7, .66, 1, { kotak: 1, dua: 1 }); }
+  buatBanjir(grup);
   // jemuran gabah di tepi jalan desa
   { const g = N.gabah, e = g.e; for (let i = 0; i < 5; i++) { const s0 = g.s - g.w + i * 5.2, s1 = s0 + 4.6, P = (s, o, y) => { const q = titik(e, s, g.sisi * o, {}); return [q.x, yJalan(e, s) + y, q.z]; }, a0 = e.half + 1.2, a1 = e.half - g.lebar, b = sb(P(s0, a0, 0)[0], P(s0, a0, 0)[2]); for (const [w, m, y] of [['#2a5fa0', 0, .02], ['#d9a947', .22, .045]]) { b.cat(w, { lay: m ? 'lumpur' : undefined, r: .95 }); const A = P(s0 + m, a0 - m, y), B = P(s0 + m, a1 + m, y), C = P(s1 - m, a1 + m, y), D = P(s1 - m, a0 - m, y); g.sisi < 0 ? b.quad(A, B, C, D) : b.quad(B, A, D, C); } } }
   // latihan di lapangan: kerucut slalom dan gerbang

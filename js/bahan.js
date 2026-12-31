@@ -120,12 +120,14 @@ function bahanDaun(tex, o = {}) {            // dedaunan: uji alfa, goyang angin
   }, 'daun' + (o.goyang || '') + (o.at || ''));
 }
 function bahanAir(o = {}) {
-  const m = new THREE.MeshStandardMaterial({ color: o.c || 0x2c2a1e, roughness: .06, metalness: 0, transparent: true, opacity: o.a || .82, depthWrite: false }); m.envMapIntensity = 1.25;
+  const m = new THREE.MeshStandardMaterial({ color: o.c || 0x2c2a1e, roughness: o.r || .06, metalness: 0, transparent: true, opacity: o.a || .82, depthWrite: false }); m.envMapIntensity = o.env || 1.25;
   return pasang(m, sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vDun;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvDun=(modelMatrix*vec4(position,1.)).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vDun;`)
       .replace('#include <normal_fragment_maps>', `vec4 w1=texture2D(uDerau,vDun.xz*.05+uWaktu*.008),w2=texture2D(uDerau,vDun.zx*.13-uWaktu*.013);vec2 wn=(w1.rg+w2.ba-1.)*${o.riak || '.10'}*(1.+uHujan*2.);normal=normalize(normal+(viewMatrix*vec4(wn.x,0.,wn.y,0.)).xyz);`);
-  }, 'air' + (o.riak || ''));
+    if (o.keruh) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nfloat kr=texture2D(uDerau,vDun.xz*.021+uWaktu*.004).r*.6+texture2D(uDerau,vDun.zx*.17+uWaktu*.011).g*.4;diffuseColor.rgb*=.72+kr*.56;float bh=smoothstep(.62,.74,texture2D(uDerau,vDun.xz*vec2(.31,.09)-uWaktu*.012).b);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.47,.38),bh*.38);diffuseColor.a*=smoothstep(-.004,.095,vDun.y-vDasar+(kr-.5)*.07);`).replace('#include <common>', `#include <common>\nvarying float vDasar;`);        // makin dangkal makin bening, tepinya tidak lurus
+    if (o.keruh) sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute float aDasar;varying float vDasar;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvDasar=aDasar;`);
+  }, 'air' + (o.riak || '') + (o.keruh || ''));
 }
 
 // ── Tekstur ──────────────────────────────────────────────────────────────
@@ -164,10 +166,10 @@ const SUASANA = {
 let LANGIT3 = null;
 function buatLangit() {
   U.uLampu.value = new THREE.Vector3(); U.uKabut.value = new THREE.Vector3(); U.uKabutM.value = new THREE.Vector3(); U.uMatahari.value = new THREE.Vector3(0, 1, 0); U.uSinar = { value: new THREE.Vector3() };
-  const uni = { uPeta: { value: null }, uUs: { value: 0 }, uAz: { value: 0 }, uKali: { value: 1 }, uEnv: { value: 0 }, uKabut: U.uKabut, uKabutM: U.uKabutM, uMatahari: U.uMatahari, uMalam: U.uMalam, uTanahW: { value: new THREE.Vector3(.2, .2, .15) }, uGelap: { value: 0 } };
+  const uni = { uPeta: { value: null }, uUs: { value: 0 }, uAz: { value: 0 }, uKali: { value: 1 }, uEnv: { value: 0 }, uKabut: U.uKabut, uKabutM: U.uKabutM, uMatahari: U.uMatahari, uMalam: U.uMalam, uTanahW: { value: new THREE.Vector3(.2, .2, .15) }, uGelap: { value: 0 }, uTebal: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: uni, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: true,
     vertexShader: `varying vec3 vA;void main(){vA=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*(position*400.),1.);gl_Position=p.xyww;}`,
-    fragmentShader: `uniform sampler2D uPeta;uniform float uUs,uAz,uKali,uEnv,uMalam,uGelap;uniform vec3 uKabut,uKabutM,uMatahari,uTanahW;varying vec3 vA;
+    fragmentShader: `uniform sampler2D uPeta;uniform float uUs,uAz,uKali,uEnv,uMalam,uGelap,uTebal;uniform vec3 uKabut,uKabutM,uMatahari,uTanahW;varying vec3 vA;
     float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
     float gn(float az,float c,float w,float H){float d=abs(mod(az-c+3.14159,6.28318)-3.14159)/w;float s=max(0.,1.-d);return min(H*pow(s,1.42),H*.955+.0025*n1(vec2(az*90.,1.)))+s*(n1(vec2(az*34.,2.))-.5)*.010;}
@@ -181,6 +183,7 @@ function buatLangit() {
       c=mix(kb,c,smoothstep(-.01,.24,d.y));
       if(uEnv<.5){float g=max(gn(az,-.95,.52,.185),max(gn(az,-.42,.36,.095),gn(az,2.5,.6,.085)));if(el<g+.002){float r=n1(vec2(az*70.,el*46.))*.5+n1(vec2(az*160.,el*90.))*.5;vec3 gc=mix(kb*vec3(.50,.62,.78),kb,.30+.62*(1.-smoothstep(0.,.13,el)))*(.93+.14*r);c=mix(c,gc,smoothstep(g+.0014,g-.0014,el));}}
       else{c+=uKabutM*pow(s,9.)*3.;c=mix(uTanahW,c,smoothstep(-.06,.02,d.y));}
+      if(uEnv<.5)c=mix(c,kb,uTebal*(1.-.25*smoothstep(.2,.9,d.y)));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

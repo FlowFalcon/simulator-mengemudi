@@ -62,8 +62,8 @@ function lukisLayar() { const M = MESIN; M.r.info.reset(); if (M.pasca) M.pasca.
 // ── Rakit dunia ──
 async function rakitDunia(lapor) {
   const G = MESIN.adegan, jeda = () => new Promise(r => setTimeout(r, 0)), t0 = performance.now(), cat = []; const hitung = () => { let a = 0; for (const b of D3.sb.values()) a += b.I.length / 3; return a; }; const tahap = async (n, p, f) => { const q = hitung(); lapor(n, p); await jeda(); const t = performance.now(); await f(); cat.push(n + ' ' + (performance.now() - t).toFixed(0) + 'ms ' + Math.round((hitung() - q) / 1000) + 'k'); };
-  await tahap('Memetakan jalan', .30, () => { Bentuk.init(); buatJaringan(); siapkanRintangan(); buatTanah(); });
-  await tahap('Memasang rambu dan papan nama', .38, async () => { try { await Promise.race([Promise.all(['800 30px Overpass', '900 30px Overpass', '700 30px Overpass', '400 30px Anton'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (e) { } mulaiAtlas(); TEKS.daun = buatAtlasDaun(); buatLampuJalan(); buatTiang(); buatRambu(); buatPagarJalan(); dindingPenahan(); });
+  await tahap('Memetakan jalan', .30, () => { Bentuk.init(); buatJaringan(); siapkanRintangan(); siapkanPenyelamat(); buatTanah(); });
+  await tahap('Memasang rambu dan papan nama', .38, async () => { try { await Promise.race([Promise.all(['800 30px Overpass', '900 30px Overpass', '700 30px Overpass', '400 30px Anton'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (e) { } mulaiAtlas(); TEKS.daun = buatAtlasDaun(); buatLampuJalan(); buatTiang(); buatRambu(); buatPagarJalan(); dindingPenahan(); buatPenyelamat(); });
   await tahap('Membangun kota dan kampung', .48, () => { tataKota(); });
   await tahap('Mengaspal jalan', .60, () => { D3.g = new THREE.Group(); buatJalan(D3.g); });
   await tahap('Menanam padi dan pohon', .70, () => { buatRel(); tanamFlora(); buatSawah(D3.g); buatMeshTanah(D3.g); });
@@ -73,7 +73,7 @@ async function rakitDunia(lapor) {
     for (const [peta, mat, bayang] of [[D3.sb, mk, true], [D3.sp, mp, false], [D3.sf, md, true]]) for (const [k, b] of peta) { if (!b.n) continue; if (mat !== md) isiLampu(b); const geo = b.jadi(); kotakGeo(geo, geo.index.array, 0, geo.index.count); if (mat === mk) kelasUkuran(geo); const m = new THREE.Mesh(geo, mat); m.castShadow = bayang; m.onBeforeShadow = kasarBayang; m.onAfterShadow = pulihBayang; m.receiveShadow = true; m.matrixAutoUpdate = false; if (mat === md) { m.customDepthMaterial = D3.dmDaun || (D3.dmDaun = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: TEKS.daun, alphaTest: .42, side: THREE.DoubleSide })); m.renderOrder = 1; } D3.g.add(m); D3.petak.push(m); }
     D3.stat = { kota: [...D3.sb.values()].reduce((a, b) => a + b.I.length / 3, 0), daun: [...D3.sf.values()].reduce((a, b) => a + b.I.length / 3, 0), bangunan: D3.bangun.length }; D3.sb.clear(); D3.sf.clear(); D3.sp.clear(); G.add(D3.g);
   });
-  console.log('dunia', (performance.now() - t0).toFixed(0) + 'ms', cat.join(', '), JSON.stringify(D3.stat));
+  if (location.search.includes('lokal')) console.log('dunia', (performance.now() - t0).toFixed(0) + 'ms', cat.join(', '), JSON.stringify(D3.stat));
 }
 // Rincian bertingkat: segitiga diurutkan dari yang besar, lalu petak jauh hanya menggambar bagian awalnya.
 const KELAS = [.62, .30, .16];                 // akar luas segitiga (m); di bawah .16 m hanya tampak dari dekat

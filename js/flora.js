@@ -69,7 +69,7 @@ function padi(cx, y, cz, w, d, usia, R) {
   for (let i = 0; i <= n2; i++) { const x = cx - w / 2 + i * w / n2, m = Math.ceil(d / 4.6); for (let j = 0; j < m; j++) barisRumput(x, cz - d / 2 + j * d / m, x + R.r(-.1, .1), cz - d / 2 + (j + 1) * d / m, dasar, dasar, hh * R.r(.9, 1.1), k, R); }
 }
 // Kebun teh: barisan perdu mengikuti garis tinggi lereng, seperti di perkebunan pegunungan
-const KEBUN = [{ x0: 392, x1: 606, z0: -168, z1: 96 }, { x0: 452, x1: 588, z0: -455, z1: -196 }, { x0: 120, x1: 420, z0: -520, z1: -470 }];
+const KEBUN = [{ x0: 392, x1: 606, z0: -168, z1: 96 }, { x0: 452, x1: 588, z0: -455, z1: -196 }, { x0: 120, x1: 420, z0: -520, z1: -470 }, { x0: -634, x1: -372, z0: 178, z1: 622 }, { x0: -372, x1: -212, z0: 486, z1: 630 }];
 function kebunTeh(R) {
   const c = TANAH.sel, n = TANAH.n, H = TANAH.H, r = MUTU.flora < .5, jarak = r ? 1.55 : 1.12, W = ['#ffffff', '#eef6d2', '#dcebc0', '#f8f3d4'], prof = r ? [[-.85, -.25], [0, .78], [.85, -.25]] : [[-.86, -.3], [-.62, .5], [0, .76], [.62, .5], [.86, -.3]], m = prof.length, lj = prof.reduce((A, p, i) => (A.push(i ? A[i - 1] + Math.hypot(p[0] - prof[i - 1][0], p[1] - prof[i - 1][1]) : 0), A), []), nm = prof.map(([a, b], i) => { const p = prof[Math.max(0, i - 1)], q = prof[Math.min(m - 1, i + 1)], x = q[0] - p[0], y = q[1] - p[1], l = Math.hypot(x, y); return [-y / l, x / l]; });
   const baris = (ax, az, bx, bz, y, k) => { const x = (ax + bx) / 2, z = (az + bz) / 2, L = Math.hypot(bx - ax, bz - az); if (L < .5 || fbm(x * .013 + 5, z * .013 + 1, 2) < .4 || !lahanKosong(x, z, 1.2, 7.5)) return; const b = sb(x, z), dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz, nz = dx, i = b.n; b.cat(W[(hash2(Math.round(x), Math.round(z)) * 4) | 0], { lay: 'teh', r: .82 });
@@ -79,7 +79,7 @@ function kebunTeh(R) {
     for (const [A, B, C] of [[P[0], P[1], P[2]], [P[3], P[2], P[1]]]) { const lo = Math.min(A[2], B[2], C[2]), hi = Math.max(A[2], B[2], C[2]); if (hi - lo < 1.1 || hi < 6) continue; for (let q = Math.ceil(lo / jarak); q * jarak < hi; q++) { const y = q * jarak, t = []; for (const [a, b] of [[A, B], [B, C], [C, A]]) if ((a[2] - y) * (b[2] - y) < 0) { const u = (y - a[2]) / (b[2] - a[2]); t.push(lerp(a[0], b[0], u), lerp(a[1], b[1], u)); } if (t.length === 4) { const naikX = (B[2] - A[2]) / (B[0] - A[0] || 1e9), arah = (t[2] - t[0]) * (C[1] - A[1]) * (B[2] - A[2]) * Math.sign((B[0] - A[0]) * (C[1] - A[1])) - (t[3] - t[1]) * (B[0] - A[0]) * (C[2] - A[2]) * Math.sign((B[0] - A[0]) * (C[1] - A[1])); arah > 0 ? baris(t[0], t[1], t[2], t[3], y, q) : baris(t[2], t[3], t[0], t[1], y, q); } } } }
 }
 const bebasBangunan = (x, z, r) => { for (const B of D3.bangun) if (Math.abs(B.x - x) < B.hx + B.hz + r && Math.abs(B.z - z) < B.hx + B.hz + r && obbLingkar(B, x, z, r)) return false; return true; };
-function lahanKosong(x, z, r, jl = 1.2) { const p = proyeksi(x, z, 1, _b); if (p && p.jarak < p.e.walk + jl) return false; if (diSimpang(x, z, 3)) return false; if (Math.abs(x - LAP.x) < LAP.hx + 1 && Math.abs(z - LAP.z) < LAP.hz + 1 || Math.abs(x - LAP.x) < 8 && z < 0 && z > LAP.z) return false; if (x < REL.x1 + 6 && Math.abs(z - REL.z) < 4.5) return false; return bebasBangunan(x, z, r); }
+function lahanKosong(x, z, r, jl = 1.2) { const p = proyeksi(x, z, 1, _b); if (p && p.jarak < p.e.walk + jl) return false; if (diSimpang(x, z, 3) || dekatPenyelamat(x, z, r + 2)) return false; if (Math.abs(x - LAP.x) < LAP.hx + 1 && Math.abs(z - LAP.z) < LAP.hz + 1 || Math.abs(x - LAP.x) < 8 && z < 0 && z > LAP.z) return false; if (x < REL.x1 + 6 && Math.abs(z - REL.z) < 4.5) return false; return bebasBangunan(x, z, r); }
 const diSawah = (x, z, m = 0) => SAWAH.some(s => Math.abs(x - s.x) < s.hx + m && Math.abs(z - s.z) < s.hz + m);
 function tanamFlora() {
   const R = acak(2024), F = MUTU.flora;
@@ -99,13 +99,14 @@ function tanamFlora() {
   coba(90, tepi(NET.desa, 2.6, 30), (x, z) => tanam(x, z, (a, b, c) => R.ya(.48) ? kelapa(a, b, c, R) : R.ya(.5) ? pisang(a, b, c, R) : R.ya(.3) ? bambu(a, b, c, R) : pohon(a, b, c, R.r(5, 9), R)));
   coba(170, tepi(NET.gunung, 3, 46), (x, z) => tanam(x, z, (a, b, c) => R.ya(.12) ? bambu(a, b, c, R) : R.ya(.1) ? pisang(a, b, c, R) : pohon(a, b, c, R.r(7, 13), R, R.ya(.3) ? { daun: 'cemara', lebar: .22 } : {}), 1.6, 2.6));
   kebunTeh(R); coba(300, tepi(NET.kelok, 5, 48), (x, z) => tanam(x, z, (a, b, c) => R.ya(.1) ? bambu(a, b, c, R) : R.ya(.07) ? pisang(a, b, c, R) : pohon(a, b - .15, c, R.r(6, 12), R, R.ya(.45) ? { daun: 'cemara', lebar: .22 } : {}), 1.6, 4.4));
+  for (const [e, n] of [[NET.puncakA, 60], [NET.puncakB, 80], [NET.puncakC, 130], [NET.pintas, 50]]) coba(n, tepi(e, 5, 46), (x, z) => tanam(x, z, (a, b, c) => R.ya(.08) ? bambu(a, b, c, R) : R.ya(.07) ? pisang(a, b, c, R) : pohon(a, b - .15, c, R.r(6, 12), R, R.ya(.5) ? { daun: 'cemara', lebar: .22 } : {}), 1.6, 4.4));
   coba(80, tepi(NET.lingkar, 4, 40), (x, z) => tanam(x, z, (a, b, c) => R.ya(.25) ? kelapa(a, b, c, R) : R.ya(.3) ? pisang(a, b, c, R) : pohon(a, b, c, R.r(5, 10), R)));
   for (const s of SAWAH) coba(9, () => [s.x + R.r(-1, 1) * (s.hx + 5), s.z + R.r(-1, 1) * (s.hz + 5)], (x, z) => { if (!diSawah(x, z, 1)) tanam(x, z, (a, b, c) => R.ya(.6) ? kelapa(a, b, c, R) : pisang(a, b, c, R)); });
   coba(150, () => [R.r(-300, 300), R.r(-300, 270)], (x, z) => tanam(x, z, (a, b, c) => R.ya(.55) ? pohon(a, b, c, R.r(5, 9), R) : R.ya(.5) ? kelapa(a, b, c, R) : pisang(a, b, c, R)));
   coba(430, () => { const a = R() * TAU, r = R.r(360, 640); return [Math.cos(a) * r * 1.0, Math.sin(a) * r]; }, (x, z) => tanam(x, z, (a, b, c) => pohon(a, b - .3, c, R.r(8, 15), R, { jauh: 1, lebar: .45 }), 1, 8));
   coba(260, () => [R.r(230, 560), R.r(-560, -90)], (x, z) => { if (tinggiTanah(x, z) > 3) tanam(x, z, (a, b, c) => pohon(a, b - .2, c, R.r(7, 13), R, { jauh: 1, lebar: .42 }), 1, 5); });
   coba(1500, () => [R.r(-330, 420), R.r(-420, 420)], (x, z) => tanam(x, z, (a, b, c) => { sf(a, c).cat(R.pilih(['#ffffff', '#f3eec6'])); rumpunRumput(a, b - .03, c, R.r(.3, .6), R); }, .4, 6));
-  coba(460, () => { const e = R.pilih([NET.desa, NET.gunung, NET.lingkar, NET.kampung, NET.gunung, NET.kelok, NET.kelok]); return tepi(e, 1.8, 22)(); }, (x, z) => tanam(x, z, (a, b, c) => semak(a, b - .06, c, R.r(.5, 1.2), R), .6, 1.4));
+  coba(620, () => { const e = R.pilih([NET.desa, NET.gunung, NET.lingkar, NET.kampung, NET.gunung, NET.kelok, NET.kelok, NET.puncakA, NET.puncakB, NET.puncakC, NET.pintas]); return tepi(e, 1.8, 22)(); }, (x, z) => tanam(x, z, (a, b, c) => semak(a, b - .06, c, R.r(.5, 1.2), R), .6, 1.4));
 }
 
 // ── Rumput dekat: rumpun kecil di sekitar kamera yang mengikuti warna dan kadar tanah di bawahnya ──

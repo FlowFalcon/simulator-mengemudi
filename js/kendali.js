@@ -1,44 +1,60 @@
 'use strict';
 // ── Kendali: papan ketik, sentuhan, gamepad, dan bantuan mengemudi ───────
-// Gas dan rem punya dua posisi yang jelas: setengah dan penuh. Kopling cukup sekali tekan.
+// Masukan langsung menjadi setir dan pedal. Seberapa dalam pedal diinjak dipilih pemain: seperempat, sepertiga, setengah, sampai penuh.
 const SENTUH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-const SET = { mutu: '', suara: .8, instruktur: 1, spion: 1, tingkat: 'mudah', belok: 'geser', kabar: 'sedikit', getar: 1, peka: 1 };   // setelan pengguna
-const TINGKAT = {
+const SET = { versi: 3, mutu: '', suara: .8, instruktur: 1, spion: 1, tingkat: SENTUH ? 'semi' : 'nyata', belok: 'geser', kabar: 'sedikit', getar: 1, peka: 1, batasGas: .5, batasRem: 1, batasRemD: 1, batasKop: .5, jepret: 1, lihat: 'gerak', pekaLihat: 1, mataMotor: MATA0.slice(), mataMobil: MATA0.slice() };   // setelan pengguna
+const TINGKAT = { // urut dari yang paling banyak membantu
   mudah: ['Mudah', 'gigi otomatis, jalur dibantu'],
-  sedang: ['Sedang', 'pindah gigi sendiri'],
-  nyata: ['Realistis', 'semua manual'],
+  sedang: ['Sedang', 'kopling otomatis, setir dibantu lurus'],
+  semi: ['Bantu gigi', 'kopling ditekan otomatis saat pindah gigi sambil jalan'],
+  nyata: ['Realistis', 'semua sendiri'],
 };
-const mudah = () => SET.tingkat === 'mudah', nyata = () => SET.tingkat === 'nyata';
-const SETGAS = .5, SETREM = .45;             // bukaan pada posisi setengah
+const mudah = () => SET.tingkat === 'mudah', nyata = () => SET.tingkat === 'nyata' || SET.tingkat === 'semi';
 
-const PM = { k: null, t: null, inp: { gas: 0, rem: 0, remDepan: 0, remTangan: false, kopling: 0, stir: 0, standar: false, dorong: false, oto: true, abs: true, halus: true, jaga: 0 }, s: {}, aktif: false };
+// ── Tingkat pedal ──
+const BAGIAN = [[1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4, '¾'], [1, 'Penuh']];
+const BATAS = { gas: 'batasGas', rem: 'batasRem', remDepan: 'batasRemD', kopling: 'batasKop' };      // tingkat yang dituju saat tombolnya ditahan
+const namaBagian = x => { const b = BAGIAN.find(q => Math.abs(q[0] - x) < .02); return b ? b[1] : x < .02 ? '' : Math.round(x * 100) + '%'; };
+const dekatBagian = x => BAGIAN.reduce((a, q) => Math.abs(q[0] - x) < Math.abs(a - x) ? q[0] : a, 1);
+
+const PM = { k: null, t: null, inp: { gas: 0, rem: 0, remDepan: 0, remTangan: false, kopling: 0, stir: 0, standar: false, dorong: false, oto: false, abs: false, halus: false, jaga: 0 }, s: {}, aktif: false };
 const KEN = {
-  t: {}, ganda: {}, gas: 0, rem: 0, remDepan: 0, kopling: 0, stir: 0, stirP: 0, stirB: 0, kunci: 'lepas', mundur: 0, tahan: 0, tGigi: 0, tC: 0,
-  s: { gas: null, rem: null, remDepan: null, stir: null, kopling: null, dorong: 0, tengok: 0, klakson: 0, asli: 0 },   // masukan analog: sentuhan, gamepad, sensor
+  t: {}, gas: 0, rem: 0, remDepan: 0, kopling: 0, stir: 0, stirP: 0, stirB: 0, mundur: 0, tahan: 0, tGigi: 0, bantu: null, kopT: 1, gulir: 0, ubah: null, ubahT: 0,
+  s: { gas: null, rem: null, remDepan: null, stir: null, kopling: null, dorong: 0, klakson: 0, asli: 0 },   // masukan analog: sentuhan, gamepad, sensor
   papan: !SENTUH, pad: 0, padB: [], padMati: 0,
 };
 const bergigi = () => PM.k.sp.trans !== 'cvt' && !mudah();       // pemain mengurus gigi sendiri
+const kopSendiri = () => PM.k.sp.trans === 'manual' && nyata();  // pemain menekan kopling sendiri
 
-const TOMBOL = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'rem', KeyS: 'rem', ArrowLeft: 'kiri', KeyA: 'kiri', ArrowRight: 'kanan', KeyD: 'kanan', Space: 'remPenuh', ShiftLeft: 'penuh', ShiftRight: 'penuh', KeyH: 'klakson', KeyG: 'dorong', Comma: 'tkiri', Period: 'tkanan', Slash: 'tbelakang' };
+const TOMBOL = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'rem', KeyS: 'rem', ArrowLeft: 'kiri', KeyA: 'kiri', ArrowRight: 'kanan', KeyD: 'kanan', Space: 'spasi', ShiftLeft: 'kopling', ShiftRight: 'kopling', KeyX: 'setengah', KeyH: 'klakson', KeyG: 'dorong', Comma: 'tkiri', Period: 'tkanan', Slash: 'tbelakang' };
 const SEKALI = {
-  Enter: () => AKSI.aksi(), KeyE: () => bergigi() ? AKSI.gigiNaik() : AKSI.sein(1), KeyQ: () => bergigi() ? AKSI.gigiTurun() : AKSI.sein(-1), KeyZ: () => AKSI.sein(-1), KeyV: () => AKSI.sein(1), KeyX: () => AKSI.kopling(KEN.kunci === 'setengah' ? 'lepas' : 'setengah'),
-  KeyN: () => AKSI.gigiKe(0), Digit0: () => AKSI.gigiKe(0), Digit1: () => AKSI.gigiKe(1), Digit2: () => AKSI.gigiKe(2), Digit3: () => AKSI.gigiKe(3), Digit4: () => AKSI.gigiKe(4), Digit5: () => AKSI.gigiKe(5), Digit6: () => AKSI.gigiKe(6), KeyR: () => AKSI.mundur(),
-  KeyI: () => AKSI.starter(), KeyJ: () => AKSI.hazard(), KeyL: () => AKSI.lampuPutar(), KeyK: () => AKSI.kamera(), KeyB: () => AKSI.sabuk(), KeyF: () => AKSI.standar(), KeyT: () => AKSI.keJalan(), Backspace: () => AKSI.keJalan(),
+  KeyE: () => AKSI.gigiNaik(), KeyQ: () => AKSI.gigiTurun(), KeyN: () => AKSI.gigiKe(0), Digit0: () => AKSI.gigiKe(0), Digit1: () => AKSI.gigiKe(1), Digit2: () => AKSI.gigiKe(2), Digit3: () => AKSI.gigiKe(3), Digit4: () => AKSI.gigiKe(4), Digit5: () => AKSI.gigiKe(5), Digit6: () => AKSI.gigiKe(6), KeyR: () => AKSI.mundur(),
+  Enter: () => AKSI.aksi(), KeyI: () => AKSI.starter(), KeyZ: () => AKSI.sein(-1), KeyC: () => AKSI.sein(1), KeyJ: () => AKSI.hazard(), KeyL: () => AKSI.lampu(), KeyK: () => AKSI.jauh(), KeyV: () => AKSI.kamera(), KeyB: () => AKSI.sabuk(), KeyF: () => AKSI.standar(), KeyT: () => AKSI.keJalan(), Backspace: () => AKSI.keJalan(),
+  Minus: () => ubahBatas(pedalKini(), -1), NumpadSubtract: () => ubahBatas(pedalKini(), -1), Equal: () => ubahBatas(pedalKini(), 1), NumpadAdd: () => ubahBatas(pedalKini(), 1),
 };
 const getar = ms => { if (SET.getar && !KEN.papan) try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
 
+function pedalKini() { const T = KEN.t, m = PM.k.sp.motor; return kopSendiri() && (T.kopling || T.setengah) ? 'kopling' : T.rem ? 'rem' : m && nyata() && T.spasi ? 'remDepan' : 'gas'; }       // pedal yang sedang ditekan, atau gas
+function aturBatas(n, x) { // tandai juga pedalnya di panel supaya perubahannya terlihat
+  if (n === 'kopling' && KEN.t.kopling) KEN.kopT = x; else { SET[BATAS[n]] = x; simpanNanti(); } KEN.ubah = n; KEN.ubahT = performance.now() + 1100; bunyi('klik');
+}
+function ubahBatas(n, arah) { // satu tingkat naik atau turun
+  const kop = n === 'kopling' && KEN.t.kopling, D = kop ? [0, ...BAGIAN.map(q => q[0])] : BAGIAN.map(q => q[0]), x = kop ? KEN.kopT : SET[BATAS[n]], i = D.reduce((a, q, j) => Math.abs(q - x) < Math.abs(D[a] - x) ? j : a, 0), b = D[clamp(i + arah, 0, D.length - 1)]; if (b !== x) aturBatas(n, b);
+}
+let _simpanT = 0; const simpanNanti = () => { clearTimeout(_simpanT); _simpanT = setTimeout(simpan, 600); };
+
 function lepasKendali() { // semua tombol dan pedal kembali ke posisi lepas
-  KEN.t = {}; KEN.ganda = {}; Object.assign(KEN.s, { gas: null, rem: null, remDepan: null, stir: null, dorong: 0, tengok: 0, klakson: 0 });
+  KEN.t = {}; Object.assign(KEN.s, { gas: null, rem: null, remDepan: null, stir: null, dorong: 0, klakson: 0 }); PND.tombol = 0; PND.seret = null;
 }
 function keadaanAwal(jenis, siap = true) { // keadaan tombol saat sesi dimulai; siap = perlengkapan sudah lengkap
-  const m = SPEK[jenis].motor; lepasKendali(); KEN.s.kopling = null; Object.assign(KEN, { gas: 0, rem: 0, remDepan: 0, kopling: 0, stir: 0, stirP: 0, stirB: 0, kunci: 'lepas', mundur: 0, tahan: 0, awal: 1, tGigi: 0 }); resetBantu();
+  const m = SPEK[jenis].motor; lepasKendali(); KEN.s.kopling = null; Object.assign(KEN, { gas: 0, rem: 0, remDepan: 0, kopling: 0, stir: 0, stirP: 0, stirB: 0, mundur: 0, tahan: 0, awal: 1, tGigi: 0, bantu: null, kopT: 1 }); resetBantu();
   PM.s = { kontak: true, lampu: m ? 1 : 0, jauh: 0, sein: 0, hazard: 0, sabuk: siap ? 1 : 0, standar: m && !siap ? 1 : 0, remTangan: !m, klakson: 0, remNyala: 0, seinT: 0, putar: 0, yaw0: null, lurus: 0 };
   Object.assign(PM.inp, { gas: 0, rem: 0, remDepan: 0, kopling: 0, stir: 0, standar: !!PM.s.standar, remTangan: !m, dorong: false, jaga: 0 });
 }
 
 const TANPA_GIGI = 'Motor matic tidak punya gigi. Cukup gas dan rem.';
 const AKSI = {
-  aksi() { const a = aksiSaran(); if (a) { getar(14); a.f(); } },
+  aksi() { const a = aksiSaran(); if (a) { getar(14); a.f(); } else if (!PM.k.hidup) AKSI.starter(); },
   starter() {
     const { k, s, inp } = PM; if (!k || k.jatuh > 0 || k.starter > 0) return;
     if (k.hidup) { if (Math.abs(k.u) > .6) return pesan('Berhenti dulu sebelum mematikan mesin.', 'kuning'); k.matikan(); return; }
@@ -55,17 +71,13 @@ const AKSI = {
     if (t === 'bebek') return AKSI.gigiKe(Math.max(0, k.gigi - 1), 1); if (k.sp.motor) return AKSI.gigiKe(k.gigi === 0 ? 1 : Math.max(1, k.gigi - 1), 1); AKSI.gigiKe(Math.max(-1, k.gigi - 1), 1);
   },
   gigiKe(n, urut) {
-    const { k } = PM, sp = k.sp, t = sp.trans; if (t === 'cvt') return pesan(TANPA_GIGI, 'kuning'); if (t === 'at') return n === -1 ? AKSI.tuas('R') : n === 0 ? AKSI.tuas('N') : n === 1 ? AKSI.tuas('D') : n === 2 ? AKSI.tuas('2') : 0; if (n > sp.gears.length || n < 0 && sp.motor) return;
+    const { k } = PM, sp = k.sp, t = sp.trans; if (t === 'cvt') return pesan(TANPA_GIGI, 'kuning'); if (t === 'at') return n === -1 ? AKSI.tuas('R') : n === 0 ? AKSI.tuas('N') : n === 1 ? AKSI.tuas('D') : n === 2 ? AKSI.tuas('2') : n === 3 ? AKSI.tuas('L') : 0; if (n > sp.gears.length || n < 0 && sp.motor) return;
     if (sp.motor && !urut && Math.abs(n - k.gigi) > 1 && !(k.gigi <= 1 && n <= 2)) n = k.gigi + Math.sign(n - k.gigi);       // gigi motor berurutan
     if (n !== k.gigi) pindahkan(n);
   },
   tuas(t) { PM.k.pindahTuas(t, nyata() ? PM.inp : { ...PM.inp, rem: 1 }); },
-  kopling(n) { // penuh, setengah, atau lepas; tetap di posisinya sampai diubah
-    if (PM.k.sp.trans !== 'manual') return pesan('Kendaraan ini tidak punya kopling.', 'kuning'); if (!nyata()) return pesan('Kopling diatur otomatis. Untuk menekannya sendiri, pilih kendali Realistis.', 'kuning');
-    if (KEN.kunci !== n) { bunyi('klik'); getar(10); } KEN.kunci = n; KEN.s.kopling = null;
-  },
   mundur() {
-    const { k } = PM, m = k.sp.motor; if (!m && !mudah()) return AKSI.gigiKe(k.gigi < 0 || k.tuas === 'R' ? 1 : -1); if (Math.abs(k.u) > 1.2) return pesan('Berhenti dulu sebelum mundur.', 'kuning');
+    const { k } = PM, m = k.sp.motor; if (m && !mudah()) return; if (!mudah()) return AKSI.gigiKe(-1); if (Math.abs(k.u) > 1.2) return pesan('Berhenti dulu sebelum mundur.', 'kuning');       // motor didorong selama tombolnya ditahan
     KEN.mundur = KEN.mundur ? 0 : 1; bunyi('klik'); if (!m) { if (k.sp.trans === 'at') k.pindahTuas(KEN.mundur ? 'R' : 'D', { ...PM.inp, rem: 1 }); else pindahkan(KEN.mundur ? -1 : 1); }
     pesan(!KEN.mundur ? 'Maju lagi.' : m ? 'Mundur. Tekan gas untuk mendorong motor dengan kaki.' : 'Mundur. Tekan gas pelan.');
   },
@@ -74,34 +86,35 @@ const AKSI = {
   lampu() { const s = PM.s; s.lampu = s.lampu ? 0 : 1; if (!s.lampu) s.jauh = 0; bunyi('klik'); },
   jauh() { const s = PM.s; s.lampu = 1; s.jauh = s.jauh ? 0 : 1; bunyi('klik'); },
   lampuPutar() { const s = PM.s; if (!s.lampu) AKSI.lampu(); else if (!s.jauh) AKSI.jauh(); else { s.jauh = 0; if (!PM.k.sp.motor) s.lampu = 0; } pesan(!s.lampu ? 'Lampu mati.' : s.jauh ? 'Lampu jauh.' : 'Lampu dekat.'); },
-  kamera() { KAMERA.mode = (KAMERA.mode + 1) % 3; KAMERA.siap = false; KAMERA.geserX = KAMERA.geserY = 0; pesan('Kamera ' + ['dari mata pengemudi', 'dari belakang', 'dari atas'][KAMERA.mode] + '.'); },
-  sabuk() { const { k, s } = PM; if (k.sp.motor && s.sabuk && Math.abs(k.u) > 1) return pesan('Jangan melepas helm saat berkendara.', 'kuning'); s.sabuk = s.sabuk ? 0 : 1; bunyi('klik'); if (!s.sabuk) pesan(k.sp.motor ? 'Helm dilepas.' : 'Sabuk pengaman dilepas.', 'kuning'); },
-  standar() { const { k, s } = PM; if (!k.sp.motor) return AKSI.remTangan(); if (Math.abs(k.u) > .4) return pesan('Berhenti dulu sebelum menurunkan standar.', 'kuning'); s.standar = s.standar ? 0 : 1; bunyi('klik'); if (s.standar && k.hidup) { k.matikan(); pesan('Standar samping turun. Mesin mati otomatis.', 'kuning'); } },
-  remTangan() { const s = PM.s; if (PM.k.sp.motor) return; s.remTangan = !s.remTangan; bunyi('remTangan'); },
+  kamera() { KAMERA.mode = (KAMERA.mode + 1) % 3; resetPandang(); pesan('Kamera ' + ['dari mata pengemudi', 'dari belakang', 'dari atas'][KAMERA.mode] + '.'); },
+  sabuk() { const { k, s } = PM; if (k.sp.motor && s.sabuk && Math.abs(k.u) > 1) return pesan('Jangan melepas helm saat berkendara.', 'kuning'); s.sabuk = s.sabuk ? 0 : 1; bunyi('sabuk'); if (!s.sabuk) pesan(k.sp.motor ? 'Helm dilepas.' : 'Sabuk pengaman dilepas.', 'kuning'); },
+  standar() { const { k, s } = PM; if (!k.sp.motor) return AKSI.remTangan(); if (Math.abs(k.u) > .4) return pesan('Berhenti dulu sebelum menurunkan standar.', 'kuning'); s.standar = s.standar ? 0 : 1; bunyi('standar'); if (s.standar && k.hidup) { k.matikan(); pesan('Standar samping turun. Mesin mati otomatis.', 'kuning'); } },
+  remTangan() { const s = PM.s; if (PM.k.sp.motor) return; s.remTangan = !s.remTangan; bunyi('remTangan', s.remTangan ? 1 : 0); },
   keJalan() { if (typeof kembaliKeJalan === 'function') kembaliKeJalan(); },
 };
-function pindahkan(n) { // pindah gigi; kopling ditekan otomatis kecuali di tingkat Realistis
-  const { k, inp } = PM; if (k.sp.trans === 'bebek' || nyata()) return k.pindahGigi(n, inp); if (!k.pindahGigi(n, { ...inp, kopling: 1 })) return false; k.putus = .2; return true;
+function pindahkan(n) { // pindah gigi; siapa yang menekan kopling tergantung tingkat bantuannya
+  const { k, inp } = PM; if (SET.tingkat === 'semi' && k.sp.trans === 'manual' && inp.kopling < .62 && k.gigi !== 0 && n !== 0 && Math.abs(k.u) > 2.2) { KEN.bantu = { ke: n, sudah: false }; return true; }
+  if (k.sp.trans === 'bebek' || nyata()) return k.pindahGigi(n, inp); if (!k.pindahGigi(n, { ...inp, kopling: 1 })) return false; k.putus = .2; return true;
 }
 
 // ── Satu tombol untuk langkah berikutnya (Enter, atau tombol kuning di layar) ──
 function aksiSaran() {
   const { k, s } = PM; if (!k || k.jatuh > 0 || k.starter > 0 || SESI.selesai) return null;
-  const m = k.sp.motor, t = k.sp.trans, L = SESI.langkah[SESI.i], id = L && L.id || '', K = L && L.k || [], diam = Math.abs(k.u) < .5, sendiri = !mudah() || L && L.ajar, bg = k.sp.gears && t !== 'at', A = (t, i, f) => ({ t, i, f });
+  const m = k.sp.motor, t = k.sp.trans, L = SESI.langkah[SESI.i], id = L && L.id || '', K = L && L.k || [], diam = Math.abs(k.u) < .5, sendiri = !mudah() || L && L.ajar, bg = k.sp.gears && t !== 'at', A = (t, i, f) => ({ t, i, f }), kop = kopSendiri(), lepas = kop && KEN.kopling < .62;
   if (id === 'matikan') { // berhenti selesai: netral atau P, rem tangan, mesin, standar
-    if (!diam) return null; if (t === 'at' && k.tuas !== 'P') return A('Tuas ke P', 'parkir', () => { KEN.mundur = 0; AKSI.tuas('P'); }); if (bg && k.gigi) return nyata() && t === 'manual' && KEN.kopling < .62 ? A('Tekan kopling', 'kopling', () => AKSI.kopling('penuh')) : A('Pindah ke netral', 'netral', () => AKSI.gigiKe(0, 1));
+    if (!diam) return null; if (t === 'at' && k.tuas !== 'P') return A('Tuas ke P', 'parkir', () => { KEN.mundur = 0; AKSI.tuas('P'); }); if (bg && k.gigi) return lepas ? null : A('Pindah ke netral', 'netral', () => AKSI.gigiKe(0, 1));
     if (!m && !s.remTangan) return A('Tarik rem tangan', 'remTangan', AKSI.remTangan); if (k.hidup) return A('Matikan mesin', 'starter', AKSI.starter); if (m && !s.standar) return A('Turunkan standar', 'standar', AKSI.standar); return null;
   }
   if (!s.sabuk) return A(m ? 'Pakai helm' : 'Pasang sabuk', m ? 'helm' : 'sabuk', AKSI.sabuk); if (id === 'spion') return null;
-  if (m && s.standar) return A('Naikkan standar', 'standar', AKSI.standar); if (!k.hidup) return !nyata() || !bg || !k.gigi ? A('Nyalakan mesin', 'starter', AKSI.starter) : t === 'manual' ? KEN.kopling < .7 ? A('Tekan kopling', 'kopling', () => AKSI.kopling('penuh')) : A('Nyalakan mesin', 'starter', AKSI.starter) : A('Pindah ke netral', 'netral', () => AKSI.gigiKe(0, 1));
-  if (!s.lampu && (K.includes('lampu') || U.uMalam.value > .4 || U.uHujan.value > .5)) return A('Nyalakan lampu', 'lampu', AKSI.lampu);
+  if (m && s.standar) return A('Naikkan standar', 'standar', AKSI.standar); if (!k.hidup) return kop && k.gigi && lepas ? null : !nyata() || !bg || !k.gigi || kop ? A('Nyalakan mesin', 'starter', AKSI.starter) : A('Pindah ke netral', 'netral', () => AKSI.gigiKe(0, 1));
+  if (!s.lampu && (K.includes('lampu') || perluLampu())) return A('Nyalakan lampu', 'lampu', AKSI.lampu);
   const mdr = K.includes('mundur'); if (sendiri && diam) { // langkah yang memakai gigi mundur: R bukan kesalahan
     if (t === 'at' && (mdr ? 'PN' : 'PNR').includes(k.tuas)) return A('Tuas ke D', 'maju', () => AKSI.tuas('D'));
-    if (bg && (mdr ? k.gigi === 0 : k.gigi < 1)) return t === 'manual' && nyata() && KEN.kopling < .62 ? A('Tekan kopling', 'kopling', () => AKSI.kopling('penuh')) : A('Masuk gigi 1', 'tambah', () => AKSI.gigiKe(1, 1));
+    if (bg && (mdr ? k.gigi === 0 : k.gigi < 1)) return lepas ? null : A('Masuk gigi 1', 'tambah', () => AKSI.gigiKe(1, 1));
   }
-  if (id === 'tahan') return !m && !s.remTangan && diam ? A('Tarik rem tangan', 'remTangan', AKSI.remTangan) : null; const kp = t === 'manual' && nyata() && k.gigi > 0, v = Math.abs(k.u); if (kp && diam && KEN.kunci === 'penuh' && id !== 'gigi1' && !(id === 'remTangan')) return s.remTangan && id !== 'lepasRamp' ? A('Lepas rem tangan', 'remTangan', AKSI.remTangan) : A('Setengah kopling', 'kopling', () => AKSI.kopling('setengah'));
-  if (sendiri && s.remTangan) return A('Lepas rem tangan', 'remTangan', AKSI.remTangan); if (kp && KEN.kunci === 'setengah' && v > 1.1 && id !== 'gigit') return A('Lepas kopling', 'kopling', () => AKSI.kopling('lepas')); if (kp && KEN.kunci === 'lepas' && KEN.kopling < .2 && KEN.rem + KEN.remDepan > .1 && v < (k.gigi > 1 ? 3.6 : 2)) return A('Tekan kopling', 'kopling', () => AKSI.kopling('penuh'));
-  if (KTU.gasT > 4 && diam && !KEN.rem && !BTU.buntu && !BTU.tunggu && !BTU.celah) return A('Kembali ke jalan', 'kembali', AKSI.keJalan); return null;
+  if (id === 'tahan') return !m && !s.remTangan && diam ? A('Tarik rem tangan', 'remTangan', AKSI.remTangan) : null;
+  if (sendiri && s.remTangan) return A('Lepas rem tangan', 'remTangan', AKSI.remTangan);
+  if (KTU.gasT > 4 && diam && !KEN.rem && !BTU.buntu && !BTU.tunggu && !BTU.celah && KEN.kopling < .3) return A('Kembali ke jalan', 'kembali', AKSI.keJalan); return null;
 }
 
 // ── Bantuan jalur, tikungan, dan belokan ─────────────────────────────────
@@ -176,7 +189,7 @@ function perluRem() { // saatnya mengerem untuk sesuatu di depan; pedal remnya m
     for (const A of LALIN.ag) if (A.e === e && !A.jalur && Math.abs(A.off - P.off) < (A.W + P.W) / 2 + .1) { const q = (A.s - P.s) * a - (A.L + P.L) / 2, r = v - A.v * A.arah * a; if (q > -1 && r > .8) d = Math.min(d, q * v / r); }
     for (const H of HALANG) if (H.bendera && H.e === e && H.buka !== a) { const q = jarakHenti(H, P, a); if (q > -.4) d = Math.min(d, q); }
     for (const H of HALANG) if (H.e === e && H.sisi === -a && -P.off * a > e.half - H.lebar - P.W / 2) { const q = (H.s - P.s) * a - H.w - P.L / 2; if (q > -1) d = Math.min(d, q); }
-    if ((a > 0 ? e.b : e.a) === 'A') { const L0 = lengan(e, a), q = (ujungS(e, a) - P.s) * a + L0.trim - L0.henti - P.L / 2; if (q > -.4 && lampuMerah(NET.simpang.A.lengan.indexOf(L0))[0] !== 'hijau') d = Math.min(d, q); } if (NET.rel[e.id]) { const q = (NET.rel[e.id] - P.s) * a - P.L / 2 - 5; if (q > -.5 && relTutup(e)) d = Math.min(d, q); }
+    const S0 = NET.simpang[a > 0 ? e.b : e.a]; if (S0.lampu) { const L0 = lengan(e, a), q = (ujungS(e, a) - P.s) * a + L0.trim - L0.henti - P.L / 2; if (q > -.4 && lampuMerah(S0.lengan.indexOf(L0), S0)[0] !== 'hijau') d = Math.min(d, q); } if (NET.rel[e.id]) { const q = (NET.rel[e.id] - P.s) * a - P.L / 2 - 5; if (q > -.5 && relTutup(e)) d = Math.min(d, q); }
   }
   const s = Math.sin(k.yaw), c = Math.cos(k.yaw); for (const A of LALIN.ag) if ((A.jalur || A.e !== e) && Math.abs(A.x - k.x) < 30 && Math.abs(A.z - k.z) < 30) { // di simpang: kendaraan yang akan berada di jalur kita
     const x = A.x - k.x, z = A.z - k.z, f = -x * s - z * c, w = A.yaw - k.yaw, sw = Math.abs(Math.sin(w)), cw = Math.abs(Math.cos(w)), q = f - (cw * A.L + sw * A.W) / 2 - k.sp.hz; if (f < 0 || q > 26) continue; const r = v - A.v * Math.cos(w); if (r < .8) continue;
@@ -211,7 +224,7 @@ function siapkanOto(g, dt) { // perlengkapan jalan disiapkan saat gas ditekan; g
   const { k, s, inp } = PM, sp = k.sp, t = sp.trans, L = SESI.langkah[SESI.i], v = Math.abs(k.u); if (k.jatuh > 0) return;
   if (g > .05 && !(L && L.ajar)) {
     if (!k.hidup) { if (k.starter <= 0) { s.standar = 0; inp.standar = false; if (sp.gears && t !== 'at' && v < .5) k.gigi = 0; AKSI.starter(); } return; }
-    s.standar = 0; if (s.remTangan) { s.remTangan = false; bunyi('remTangan'); }
+    s.standar = 0; if (s.remTangan) { s.remTangan = false; bunyi('remTangan', 0); }
     if (t === 'at') { if (v < 1 && (KEN.mundur ? k.tuas !== 'R' : 'PNR'.includes(k.tuas))) k.pindahTuas(KEN.mundur ? 'R' : 'D', { ...inp, rem: 1 }); } else if (sp.gears && v < 1.2) { const n = KEN.mundur && !sp.motor ? -1 : 1; if (n < 0 ? k.gigi !== -1 : k.gigi < 1) pindahkan(n); }
   }
   if (!sp.gears || t === 'at' || k.gigi < 1 || !k.hidup) return; KEN.tGigi += dt; if (KEN.tGigi < (KEN.rem > .1 ? .3 : .65)) return;
@@ -233,52 +246,49 @@ function aturSein(dt) { // sein mati sendiri setelah berbelok atau selesai pinda
 
 // ── Tombol dan sentuhan menjadi setir, pedal, dan tuas ──
 function perbaruiKendali(dt) {
-  const { k, s, inp } = PM, sp = k.sp, m = sp.motor, T = KEN.t, S = KEN.s, v = Math.abs(k.u), oto = !nyata(), md = mudah(); bacaGamepad();
-  // niat pemain: lepas, setengah, atau penuh
-  const mGas = S.gas ?? (T.gas ? T.penuh || KEN.ganda.gas ? 1 : SETGAS : 0); let mRem, mDepan = 0;
-  if (m && !oto) { mRem = S.rem ?? (T.rem ? T.penuh || KEN.ganda.rem ? 1 : SETGAS : 0); mDepan = S.remDepan ?? (T.remPenuh ? T.penuh ? .92 : SETREM : 0); }
-  else { mRem = S.rem ?? (T.remPenuh || T.rem && (T.penuh || KEN.ganda.rem) ? 1 : T.rem ? SETREM : 0); if (m) mDepan = mRem * .8; }
-  if (md) siapkanOto(mGas, dt);
-  // setir: ketukan singkat untuk koreksi kecil, ditahan untuk berbelok penuh
-  const tj = (T.kanan ? 1 : 0) - (T.kiri ? 1 : 0);
-  KEN.stirP = S.stir !== null ? damp(KEN.stirP, clamp(S.stir * SET.peka, -1, 1), 15, dt) : toward(KEN.stirP, tj, (tj === 0 ? 5.5 : tj * KEN.stirP < 0 ? 8 : lerp(3.4, 1.9, smooth(2, 12, v)) * SET.peka) * dt);
-  KEN.stir = clamp(KEN.stirP + bantuSetir(dt), -1, 1);
-  // kopling: cepat di luar titik gigit, pelan di dalamnya
-  if (sp.trans !== 'manual') KEN.kopling = 0;
-  else if (oto) KEN.kopling = damp(KEN.kopling, k.putus > 0 || k.gigi && k.rpm() < sp.w0 ? 1 : 0, 14, dt);
-  else { let q = KEN.kopling; if (S.kopling !== null) q = damp(q, S.kopling, 22, dt); else if (KEN.kunci === 'penuh') q = toward(q, 1, 9 * dt); else if (KEN.kunci === 'setengah') q = toward(q, SETENGAH - .085 * smooth(.04, .3, KEN.gas) * smooth(1.1, 1.7, k.rpm() / sp.idle), (q > GIGIT[1] ? 5 : 2) * dt); /* gigitannya bertambah bersama gas, cukup untuk menahan di tanjakan */ else q = toward(q, 0, (q > GIGIT[1] + .02 ? 6 : q > GIGIT[0] ? v > 3 ? 1.5 : .42 : 5) * dt); KEN.kopling = q; }
-  // gas: dibatasi ketika mesin tidak terhubung ke roda supaya tidak meraung
-  let g = mGas; if (!oto && !S.asli) { const lepas = sp.trans === 'manual' ? KEN.kopling > GIGIT[1] - .02 || !k.gigi : sp.trans === 'bebek' ? !k.gigi : k.tuas === 'N' || k.tuas === 'P'; if (lepas && sp.trans !== 'cvt') g = Math.min(g, m ? .2 : .17); else if (sp.trans === 'manual' && KEN.kopling > GIGIT[0] && v < 4) g = Math.min(g, m ? .36 : .4); }
-  KEN.gas = S.gas !== null ? damp(KEN.gas, g, 14, dt) : toward(KEN.gas, g, (g > KEN.gas ? 2.2 : 5) * dt); if (KEN.gas < .004) KEN.gas = 0;
-  KEN.rem = S.rem !== null ? damp(KEN.rem, mRem, 18, dt) : toward(KEN.rem, mRem, (mRem > KEN.rem ? 3.6 : 6) * dt); if (KEN.rem < .004) KEN.rem = 0;
-  KEN.remDepan = !m ? 0 : S.remDepan !== null || oto && S.rem !== null ? damp(KEN.remDepan, mDepan, 18, dt) : toward(KEN.remDepan, mDepan, (mDepan > KEN.remDepan ? 3 : 6) * dt);
-  Object.assign(inp, { stir: KEN.stir, gas: KEN.gas, rem: KEN.rem, remDepan: KEN.remDepan, kopling: oto ? 0 : KEN.kopling, remTangan: !m && !!s.remTangan, standar: !!s.standar, oto, abs: oto, halus: oto, dorong: m && !!(T.dorong || S.dorong || KEN.mundur && KEN.gas > .05) && v < 1.3 && !s.standar });
-  if (m && (KEN.mundur || inp.dorong)) inp.gas = 0; if (s.standar && m) { inp.gas = 0; inp.rem = Math.max(inp.rem, .6); }
-  inp.jaga = !oto || inp.dorong ? 0 : md || KEN.gas > .05 ? KEN.mundur || k.tuas === 'R' || k.gigi < 0 ? -1 : 1 : 0; if (md) aturLaju(v);
+  const { k, s, inp } = PM, sp = k.sp, m = sp.motor, T = KEN.t, S = KEN.s, v = Math.abs(k.u), manual = sp.trans === 'manual', oto = !nyata(), md = mudah(); bacaGamepad(); if (!T.kopling) KEN.kopT = 1;
+  // setir: sentuhan diikuti langsung, tombol memutar cepat dan kembali lurus saat dilepas
+  const tj = clamp((T.kanan ? 1 : 0) - (T.kiri ? 1 : 0), -1, 1); KEN.stirP = S.stir !== null ? damp(KEN.stirP, clamp(S.stir * SET.peka, -1, 1), 22, dt) : toward(KEN.stirP, tj, (tj === 0 ? 5.5 : tj * KEN.stirP < 0 ? 8 : lerp(3.4, 2.1, smooth(3, 15, v)) * SET.peka) * dt); KEN.stir = clamp(KEN.stirP + bantuSetir(dt), -1, 1);
+  // kopling: cepat di luar titik gigit, pelan di dalamnya saat tombolnya dilepas
+  if (!manual) KEN.kopling = 0; else if (oto) KEN.kopling = damp(KEN.kopling, k.putus > 0 || k.gigi && k.rpm() < sp.w0 ? 1 : 0, 14, dt);
+  else {
+    let q = KEN.kopling; const B = KEN.bantu, lepas = q > GIGIT[1] + .02 ? 6 : q > GIGIT[0] ? v > 3 ? 1.3 : .46 : 5;
+    if (B) { if (!B.sudah) { q = toward(q, 1, 9 * dt); if (q > .8) { k.pindahGigi(B.ke, { ...inp, kopling: 1 }); B.sudah = true; } } else { q = toward(q, 0, (q < GIGIT[1] && q > GIGIT[0] ? 1.9 : 7) * dt); if (q <= 0 || T.kopling || S.kopling !== null) KEN.bantu = null; } }
+    else if (S.kopling !== null) q = damp(q, S.kopling, 26, dt); else if (T.kopling) q = toward(q, KEN.kopT, (KEN.kopT < q ? 1.6 : 9) * dt); else if (T.setengah) q = toward(q, SET.batasKop, (q > GIGIT[1] || q < SET.batasKop ? 5 : 1.6) * dt); else q = toward(q, 0, lepas * dt); KEN.kopling = q;
+  }
+  // pedal: tombol menekan sampai tingkat yang dipilih, jari menentukan sendiri kedalamannya
+  const remD = m && nyata(), gT = S.gas ?? (T.gas ? SET.batasGas : 0), rT = S.rem ?? (T.rem ? SET.batasRem : !remD && m && T.spasi ? 1 : 0), dT = !m ? 0 : remD ? S.remDepan ?? (T.spasi ? SET.batasRemD * .92 : 0) : rT * .8; if (md) siapkanOto(gT, dt);
+  const bebas = sp.trans === 'manual' ? oto ? !k.gigi : KEN.kopling > GIGIT[1] - .02 || !k.gigi : sp.trans === 'bebek' ? !k.gigi : k.tuas === 'N' || k.tuas === 'P';        // mesin tidak terhubung ke roda: gas naik pelan supaya tidak langsung meraung
+  const g = KEN.bantu && !KEN.bantu.sudah ? 0 : gT; KEN.gas = S.gas !== null ? damp(KEN.gas, g, 24, dt) : toward(KEN.gas, g, (g < KEN.gas ? 6 : bebas ? .55 : 2) * dt); if (KEN.gas < .004) KEN.gas = 0;
+  KEN.rem = S.rem !== null ? damp(KEN.rem, rT, 28, dt) : toward(KEN.rem, rT, (rT < KEN.rem ? 7 : KEN.rem < .42 ? 3 : 1.3) * dt); if (KEN.rem < .004) KEN.rem = 0;
+  KEN.remDepan = !m ? 0 : S.remDepan !== null || !remD && S.rem !== null ? damp(KEN.remDepan, dT, 28, dt) : toward(KEN.remDepan, dT, (dT < KEN.remDepan ? 7 : KEN.remDepan < .38 ? 2.4 : .8) * dt); if (KEN.remDepan < .004) KEN.remDepan = 0;
+  const dorong = m && !!(T.dorong || S.dorong || KEN.mundur && KEN.gas > .05) && v < 1.3 && !s.standar; Object.assign(inp, { stir: KEN.stir, gas: KEN.gas, rem: KEN.rem, remDepan: KEN.remDepan, kopling: oto ? 0 : KEN.kopling, remTangan: !m && !!s.remTangan, standar: !!s.standar, oto, abs: oto, halus: oto, dorong });
+  if (m && (KEN.mundur || dorong)) inp.gas = 0; if (s.standar && m) { inp.gas = 0; inp.rem = Math.max(inp.rem, .6); }
+  inp.jaga = !oto || dorong ? 0 : md || KEN.gas > .05 ? KEN.mundur || k.tuas === 'R' || k.gigi < 0 ? -1 : 1 : 0; if (md) aturLaju(v);
   // Mudah: rem menahan sendiri setelah berhenti sampai gas ditekan
-  if (md) { if (KEN.gas > .06 || inp.dorong) KEN.tahan = 0; else if (v < .12) KEN.tahan = 1; else if (v > .5) KEN.tahan = 0; if (KEN.tahan) inp.rem = Math.max(inp.rem, .55); } else KEN.tahan = 0;
-  if (KEN.awal) { if (v > .6 || inp.dorong || KEN.gas > .05 && (sp.trans === 'cvt' || (sp.trans === 'at' ? !'PN'.includes(k.tuas) : k.gigi !== 0))) KEN.awal = 0; else inp.rem = Math.max(inp.rem, .55); }        // sebelum pertama kali jalan, kendaraan tidak melorot di tanjakan
-  s.klakson = T.klakson || S.klakson ? 1 : 0; s.remNyala = KEN.rem > .04 || KEN.remDepan > .04 || KEN.tahan || inp.rem > .12; KAMERA.tengok = T.tbelakang ? Math.PI * .92 : (T.tkiri || S.tengok < 0 ? .95 : 0) - (T.tkanan || S.tengok > 0 ? .95 : 0); aturSein(dt);
+  if (md) { if (KEN.gas > .06 || dorong) KEN.tahan = 0; else if (v < .12) KEN.tahan = 1; else if (v > .5) KEN.tahan = 0; if (KEN.tahan) inp.rem = Math.max(inp.rem, .55); } else KEN.tahan = 0;
+  if (KEN.awal) { if (v > .6 || dorong || nyata() && !m || kopSendiri() && k.gigi && KEN.kopling < .66 || KEN.gas > .05 && (sp.trans === 'cvt' || (sp.trans === 'at' ? !'PN'.includes(k.tuas) : k.gigi !== 0))) KEN.awal = 0; else inp.rem = Math.max(inp.rem, .55); }        // sebelum pertama kali jalan, kendaraan tidak melorot di tanjakan. Mobil di tingkat Realistis memakai rem tangannya sendiri
+  s.klakson = T.klakson || S.klakson ? 1 : 0; s.remNyala = KEN.rem > .04 || KEN.remDepan > .04 || KEN.tahan || inp.rem > .12; PND.tombol = T.tbelakang ? 2 : T.tkiri ? -1 : T.tkanan ? 1 : KEN.padLihat || 0; aturSein(dt);
 }
 
 function pasangPapan() {
-  const bit = c => c.endsWith('Right') || c.startsWith('Key') ? 2 : 1, akhir = {};
+  const bit = c => c.endsWith('Right') || c.startsWith('Key') ? 2 : 1, nama = c => c === 'KeyR' && PM.k && PM.k.sp.motor && !mudah() ? 'dorong' : TOMBOL[c];
   addEventListener('keydown', e => {
     if (!PM.aktif || e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); return jedaSesi(true); }
-    const n = TOMBOL[c]; if (n || SEKALI[c] || c === 'KeyC') e.preventDefault(); if (e.repeat) return; KEN.papan = true;
-    if (n) { KEN.t[n] = (KEN.t[n] || 0) | bit(c); if (n === 'gas' || n === 'rem') { const t = performance.now(); if (t - (akhir[n] ?? -1e9) < 320) KEN.ganda[n] = 1; akhir[n] = t; } }       // ketuk dua kali lalu tahan = penuh
-    else if (c === 'KeyC') { KEN.tC = performance.now(); AKSI.kopling(KEN.kunci === 'penuh' ? 'lepas' : 'penuh'); } else if (SEKALI[c]) SEKALI[c]();
+    const n = nama(c); if (n || SEKALI[c]) e.preventDefault(); if (e.repeat) return; KEN.papan = true; if (n) { KEN.t[n] = (KEN.t[n] || 0) | bit(c); if (n === 'spasi' && !PM.k.sp.motor) AKSI.remTangan(); } else if (SEKALI[c]) SEKALI[c]();
   });
-  addEventListener('keyup', e => { const c = e.code, n = TOMBOL[c]; if (n) { KEN.t[n] = (KEN.t[n] || 0) & ~bit(c); if (!KEN.t[n]) KEN.ganda[n] = 0; } else if (c === 'KeyC' && KEN.kunci === 'penuh' && performance.now() - KEN.tC > 420) AKSI.kopling('lepas'); });       // kopling: ketuk = terkunci, tahan = ikut jari
-  addEventListener('blur', lepasKendali);
+  addEventListener('keyup', e => { const c = e.code; for (const n of [TOMBOL[c], c === 'KeyR' ? 'dorong' : null]) if (n) KEN.t[n] = (KEN.t[n] || 0) & ~bit(c); }); addEventListener('blur', lepasKendali);
+  addEventListener('wheel', e => { // roda tetikus: tingkat pedal yang sedang ditekan. Sambil menahan Shift, sebagian peramban mengirimnya sebagai gulir mendatar
+    if (!PM.aktif || e.ctrlKey) return; const d = e.deltaY || e.deltaX, q = e.deltaMode ? d * 40 : d; if (!q) return; KEN.gulir = Math.sign(q) === Math.sign(KEN.gulir) ? KEN.gulir + q : q; if (Math.abs(KEN.gulir) < 40) return; ubahBatas(pedalKini(), KEN.gulir < 0 ? 1 : -1); KEN.gulir = 0;
+  }, { passive: true });
 }
 
-// ── Gamepad: stik kiri setir, pelatuk kanan gas, pelatuk kiri rem ──
+// ── Gamepad: stik kiri setir, stik kanan menoleh, pelatuk kanan gas, pelatuk kiri rem ──
 function bacaGamepad() {
-  if (KEN.padMati) return; let g = null; try { for (const q of navigator.getGamepads ? navigator.getGamepads() : []) if (q && q.connected && q.mapping === 'standard') { g = q; break; } } catch (e) { KEN.padMati = 1; return; } const S = KEN.s, lepas = () => { KEN.pad = 0; S.asli = 0; S.gas = S.rem = S.stir = null; };
-  if (!g) { if (KEN.pad) lepas(); return; } const n = i => g.buttons[i] ? g.buttons[i].value : 0, x = g.axes[0] || 0, sx = Math.abs(x) < .1 ? 0 : Math.sign(x) * Math.pow((Math.abs(x) - .1) / .9, 1.4), kini = performance.now();
-  if (sx || g.buttons.some(b => b.pressed || b.value > .04)) KEN.pad = kini; if (!KEN.pad) return; if (kini - KEN.pad > 2500) return lepas();
-  Object.assign(S, { asli: 1, stir: sx, gas: n(7) < .04 ? 0 : n(7), rem: n(6) < .04 ? 0 : n(6), klakson: n(10) || n(13) ? 1 : 0 }); if (nyata() && PM.k.sp.trans === 'manual') { const t = n(4) > .5; if (t !== !!KEN.padB.kop) { KEN.padB.kop = t; AKSI.kopling(t ? 'penuh' : 'lepas'); } }
+  if (KEN.padMati) return; let g = null; try { for (const q of navigator.getGamepads ? navigator.getGamepads() : []) if (q && q.connected && q.mapping === 'standard') { g = q; break; } } catch (e) { KEN.padMati = 1; return; } const S = KEN.s, lepas = () => { KEN.pad = 0; KEN.padLihat = 0; S.asli = 0; S.gas = S.rem = S.stir = null; };
+  if (!g) { if (KEN.pad) lepas(); return; } const n = i => g.buttons[i] ? g.buttons[i].value : 0, x = g.axes[0] || 0, sx = Math.abs(x) < .1 ? 0 : Math.sign(x) * Math.pow((Math.abs(x) - .1) / .9, 1.4), lx = g.axes[2] || 0, kini = performance.now();
+  if (sx || Math.abs(lx) > .3 || g.buttons.some(b => b.pressed || b.value > .04)) KEN.pad = kini; if (!KEN.pad) return; if (kini - KEN.pad > 2500) return lepas();
+  Object.assign(S, { asli: 1, stir: sx, gas: n(7) < .04 ? 0 : n(7), rem: n(6) < .04 ? 0 : n(6), klakson: n(10) || n(13) ? 1 : 0 }); KEN.padLihat = lx < -.45 ? -1 : lx > .45 ? 1 : 0; if (kopSendiri()) { const t = n(4) > .5; if (t !== !!KEN.padB.kop) { KEN.padB.kop = t; S.kopling = t ? 1 : null; } }
   const F = { 0: () => AKSI.aksi(), 1: () => AKSI.mundur(), 2: () => bergigi() && AKSI.gigiTurun(), 3: () => AKSI.kamera(), 4: () => mudah() && AKSI.sein(-1), 5: () => bergigi() ? AKSI.gigiNaik() : AKSI.sein(1), 8: () => AKSI.keJalan(), 9: () => jedaSesi(true), 12: () => AKSI.lampuPutar(), 14: () => AKSI.sein(-1), 15: () => AKSI.sein(1) }; for (const i in F) { const t = n(i) > .5; if (t && !KEN.padB[i]) F[i](); KEN.padB[i] = t; }
 }
 
@@ -288,17 +298,25 @@ function tahan(el, turun, naik, geser) { // satu jari per tombol
   el.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(id); } catch (_) { } if (e.pointerType !== 'mouse') KEN.papan = false; el.classList.add('tekan'); turun(e); e.preventDefault(); });
   el.addEventListener('pointermove', e => { if (e.pointerId === id && geser) geser(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, l); el.addEventListener('contextmenu', e => e.preventDefault());
 }
-const tahapPedal = (p, tengah) => p < .13 ? tengah * .5 : p < .60 ? tengah : p < .74 ? lerp(tengah, 1, (p - .60) / .14) : 1;       // p: 0 bawah, 1 atas; dua bidang datar supaya setengah dan penuh mudah ditahan
-function pasangSentuh(q) { // q = document.getElementById
-  { const el = q('tsStir'); let x0 = 0; const f = e => { const r = clamp(el.getBoundingClientRect().width * .36, 54, 96), d = clamp((e.clientX - x0) / r, -1, 1); KEN.s.stir = Math.sign(d) * Math.pow(Math.abs(d), 1.35); }; tahan(el, e => { x0 = e.clientX; f(e); }, () => { KEN.s.stir = 0; setTimeout(() => { if (KEN.s.stir === 0) KEN.s.stir = null; }, 170); }, f); }
-  for (const [id, n] of [['tsKi', 'kiri'], ['tsKa', 'kanan']]) tahan(q(id), () => { KEN.t[n] = (KEN.t[n] || 0) | 4; getar(8); }, () => { KEN.t[n] = (KEN.t[n] || 0) & ~4; });
-  for (const [id, n, t] of [['tsGas', 'gas', SETGAS], ['tsRem', 'rem', SETREM], ['tsRemD', 'remDepan', SETREM]]) { const el = q(id); let lalu = 0; const f = e => { const r = el.getBoundingClientRect(), x = KEN.s[n] = tahapPedal(clamp((r.bottom - e.clientY) / r.height), t), g = x >= .99 ? 2 : x >= t ? 1 : 0; if (g !== lalu) { getar(g === 2 ? 18 : 9); lalu = g; } }; tahan(el, e => { lalu = -1; f(e); }, () => { KEN.s[n] = null; }, f); }
-  for (const b of q('barisKop').querySelectorAll('button')) tahan(b, () => AKSI.kopling(b.dataset.k), () => { });
+const jepret = (x, j = .035) => { if (!SET.jepret) return x; const b = dekatBagian(x); return Math.abs(b - x) < j ? b : x; };       // berhenti pas di ¼, ⅓, ½, dan seterusnya bila jarinya sudah dekat
+const PAD = { bawah: 26, atas: 14, kopA: 22, kopB: 40 };         // ruang nama di bawah pedal dan sisa di atasnya, sama dengan garis tingkat di gaya halaman
+function pasangPedal(q) { // satu bidang untuk semua pedal: jari bisa bergeser dari gas ke rem tanpa diangkat, dan menekan kedua rem sekaligus di perbatasannya
+  const kotak = q('pdl'), P = [['tsRem', 'rem'], ['tsRemD', 'remDepan'], ['tsGas', 'gas']].map(([id, n]) => ({ e: q(id), n })), J = new Map(), S = KEN.s;
+  const pilih = x => { const A = P.filter(p => !p.e.hidden).map(p => ({ p, r: p.e.getBoundingClientRect() })), i = A.findIndex((a, i) => x < (i < A.length - 1 ? (a.r.right + A[i + 1].r.left) / 2 : 1e9)), a = A[i]; if (A.length === 3 && i < 2 && Math.abs(x - (A[0].r.right + A[1].r.left) / 2) < 9) return [A[0], A[1]]; return [a]; };
+  const tekan = e => {
+    const o = J.get(e.pointerId); if (!o) return; const A = pilih(e.clientX), r = A[0].r, x = jepret(clamp((r.bottom - PAD.bawah - e.clientY) / (r.height - PAD.bawah - PAD.atas), .08, 1)); for (const n of o.n) if (!A.some(a => a.p.n === n)) { S[n] = null; P.find(p => p.n === n).e.classList.remove('tekan'); }
+    for (const a of A) { S[a.p.n] = x; a.p.e.classList.add('tekan'); } const b = BAGIAN.findIndex(z => Math.abs(z[0] - x) < .005), kunci = A[0].p.n + b; if (b >= 0 && kunci !== o.k) getar(b === 5 ? 16 : 8); o.k = kunci; o.n = A.map(a => a.p.n);
+  };
+  const lepas = e => { const o = J.get(e.pointerId); if (!o) return; J.delete(e.pointerId); for (const n of o.n) if (![...J.values()].some(z => z.n.includes(n))) { S[n] = null; P.find(p => p.n === n).e.classList.remove('tekan'); } };
+  kotak.addEventListener('pointerdown', e => { try { kotak.setPointerCapture(e.pointerId); } catch (_) { } if (e.pointerType !== 'mouse') KEN.papan = false; J.set(e.pointerId, { n: [], k: '' }); tekan(e); e.preventDefault(); }); kotak.addEventListener('pointermove', tekan); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) kotak.addEventListener(n, lepas); kotak.addEventListener('contextmenu', e => e.preventDefault());
 }
-function pasangGeserPandangan(kv) { // seret layar untuk menoleh
-  let id = null, x = 0, y = 0; const l = e => { if (e.pointerId === id) { id = null; KAMERA.tarik = 0; } };
-  kv.addEventListener('pointerdown', e => { if (!PM.aktif || id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; KAMERA.tarik = 1; try { kv.setPointerCapture(id); } catch (_) { } });
-  kv.addEventListener('pointermove', e => { if (e.pointerId !== id) return; KAMERA.geserX = clamp(KAMERA.geserX + (e.clientX - x) * .0046, -2.7, 2.7); KAMERA.geserY = clamp(KAMERA.geserY + (e.clientY - y) * .0032, -.55, .5); x = e.clientX; y = e.clientY; }); kv.addEventListener('pointerup', l); kv.addEventListener('pointercancel', l);
+function pasangSentuh(q) { // q = document.getElementById
+  { const el = q('tsStir'); let x0 = 0; const f = e => { const r = clamp(el.clientWidth * .40, 54, 92), d = clamp((e.clientX - x0) / r, -1, 1); KEN.s.stir = Math.sign(d) * Math.pow(Math.abs(d), 1.2); }; tahan(el, e => { x0 = e.clientX; f(e); }, () => { KEN.s.stir = 0; setTimeout(() => { if (KEN.s.stir === 0) KEN.s.stir = null; }, 160); }, f); }
+  for (const [id, n] of [['tsKi', 'kiri'], ['tsKa', 'kanan']]) tahan(q(id), () => { KEN.t[n] = (KEN.t[n] || 0) | 4; getar(8); }, () => { KEN.t[n] = (KEN.t[n] || 0) & ~4; }); pasangPedal(q);
+  { // kopling: geser ke bawah untuk menekan. Tetap di posisinya saat jari diangkat, jadi jempol yang sama bisa kembali ke setir
+    const el = q('tsKopling'); let p0 = 0, y0 = 0, k0 = 0; const h = () => el.clientHeight - PAD.kopA - PAD.kopB, f = e => { const x = KEN.s.kopling = jepret(clamp(p0 + (e.clientY - y0) / h(), 0, 1), .028), b = BAGIAN.findIndex(z => Math.abs(z[0] - x) < .005); if (b >= 0 && b !== k0) getar(b === 5 ? 16 : 8); k0 = b; }; tahan(el, e => { const r = el.getBoundingClientRect(), p = clamp((e.clientY - r.top - PAD.kopA) / h(), 0, 1); KEN.bantu = null; y0 = e.clientY; p0 = Math.abs(p - KEN.kopling) < .2 ? KEN.kopling : p; k0 = -1; f(e); }, () => { const p = KEN.s.kopling; KEN.s.kopling = p > .9 ? 1 : p < .1 ? null : p; }, f);
+  }
+  tahan(q('tsKlakson'), () => { KEN.s.klakson = 1; }, () => { KEN.s.klakson = 0; });
 }
 
 // ── Setir dengan memiringkan HP ──

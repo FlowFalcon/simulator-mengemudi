@@ -134,74 +134,97 @@ kbd{font:800 14px/1 Overpass,Arial,sans-serif;background:#fff;color:#0c2a1e;bord
 #gigi span{flex:1;text-align:center;font-weight:800;font-size:16px;line-height:1;padding:7px 0 4px;border-radius:6px;background:var(--aspal2);color:#a9b5b9}
 #gigi span.on{background:#fff;color:#111}
 #gigi.h{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 6px}
-#pedal{display:flex;gap:12px}
-#pedal div{width:58px;text-align:center;font-size:13px;line-height:1.15;color:#c3cdd0;white-space:nowrap}
-#pedal i{display:block;position:relative;width:26px;height:58px;margin:0 auto 5px;border-radius:5px;background:var(--aspal2);overflow:hidden}
-#pedal i::before{content:"";position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(var(--v,0));background:var(--w,#fff)}
-#pedal i::after{content:"";position:absolute;left:0;right:0;bottom:50%;height:2px;background:rgba(255,255,255,.75)}
-#pedal .kp i::after{bottom:28%;height:44%;border-block:2px solid var(--kuning);background:rgba(247,197,0,.25)}
-#pedal .awas i{background:var(--kuning)}.pedal.awas{background:var(--kuning)!important;color:#111}.pedal.awas>span,.pedal.awas>em{text-shadow:none}
-#pedal b{display:block;font-weight:800;color:#fff;min-height:15px}
+#pedal{display:flex;gap:7px;margin-right:4px}
+.pd{width:48px;text-align:center;font-size:13px;line-height:1.1;color:#c3cdd0;white-space:nowrap;cursor:ns-resize;pointer-events:auto;touch-action:none;border-radius:8px;-webkit-user-select:none;user-select:none}
+.trek{position:relative;width:30px;height:70px;margin:0 auto 6px;border-radius:6px;background:var(--aspal2)}
+.trek i{position:absolute;inset:0;border-radius:inherit;overflow:hidden}.trek i::before{content:"";position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(var(--v,0));background:var(--w,#fff)}
+.trek u{position:absolute;left:0;width:8px;height:2px;margin-bottom:-1px;background:rgba(255,255,255,.6)}.trek u:nth-of-type(even){left:auto;right:0;width:5px}
+.trek>b{position:absolute;left:-4px;right:-4px;height:4px;margin-bottom:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px var(--aspal)}
+.gawat{color:#ffa23a!important;font-weight:800}.pd span{display:block}.pd em{display:block;font-style:normal;font-weight:800;color:#fff;min-height:15px}
+.pd:hover .trek>b,.pd.ubah .trek>b{background:var(--kuning)}.pd.ubah em{color:var(--kuning)}.pd.awas .trek{box-shadow:0 0 0 3px var(--kuning)}
+.kop .trek::before,#tsKopling .zona{content:"";position:absolute;left:0;right:0;bottom:28%;height:44%;background:rgba(247,197,0,.28);border-block:2px solid var(--kuning)}
 #lampu{display:grid;grid-template-columns:repeat(2,24px);gap:5px 7px}#lampu svg{width:22px;height:22px;color:#39454a}
 #lampu .b{color:#5fb4ff}#lampu .h{color:#2fe06f}#lampu .m{color:#ff5046}#lampu .k{color:var(--kuning)}
 
 /* kendali sentuh */
 #sentuh{display:none}#bLaci{display:none!important}
 .sentuh #pedal{display:none}
-.sentuh #sentuh{display:block}.sentuh #bLaci{display:grid!important}
-.tb{min-width:48px;height:48px;border-radius:10px;background:rgba(20,25,27,.82);display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-weight:800;font-size:19px;line-height:1}
+.sentuh #bLaci{display:grid!important}
+.tb,.ts{position:relative;background:rgba(20,25,27,.78);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:auto}
+.tb{min-width:44px;height:var(--tb);border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:19px;line-height:1}
 .tb.tekan,.tb.on{background:#fff;color:#111}
-.ts{position:relative;border-radius:14px;background:rgba(20,25,27,.72);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;pointer-events:auto;font-size:13px;font-weight:700;text-align:center;line-height:1.1}
-.pedal>i{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(0);background:rgba(47,224,111,.62);pointer-events:none}
-#tsRem>i,#tsRemD>i{background:rgba(255,80,70,.66)}
-.pedal>span{position:absolute;left:6px;right:6px;pointer-events:none;text-shadow:0 1px 3px #000;border-radius:7px;padding:5px 0 3px}
-.pedal>.pn{top:6%}.pedal>.st{top:50%}.pedal::before{content:"";position:absolute;left:0;right:0;top:33%;border-top:2px dashed rgba(255,255,255,.6);z-index:1}
-.pedal>.kini{background:#fff;color:#111;text-shadow:none}
-.tigaP .pedal>.st{font-size:0;padding-block:4px 2px}.tigaP .pedal>.st::after{content:"½";font-size:19px}.tigaP .pedal>em{font-size:13px;white-space:nowrap}
-.pedal>em{position:absolute;left:0;right:0;bottom:8px;font-style:normal;font-weight:900;font-size:16px;text-shadow:0 1px 3px #000;pointer-events:none}
+.tb::after,#tsStir::after,#tsKopling::after{content:"";position:absolute;inset:-4px -3px}
+.ts{border-radius:14px;font-size:13px;font-weight:700;text-align:center;line-height:1.1}
+/* pedal: tinggi jari menentukan seberapa dalam diinjak. 26px di bawah untuk nama, 14px sisa di atas (lihat PAD di kendali.js) */
+#pdl{display:flex;gap:7px;justify-content:flex-end;touch-action:none;pointer-events:auto;padding:8px 10px 10px 8px;margin:-8px -10px -10px -8px}
+.pedal{height:var(--pad)}.pedal>.wadah{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.pedal i{position:absolute;inset:0;transform:translateY(calc(14px + (100% - 40px)*(1 - var(--v,0))));background:rgba(47,224,111,.6)}.pedal:not(.ada) i{visibility:hidden}
+#tsRem i,#tsRemD i{background:rgba(255,80,70,.66)}
+.skala{position:absolute;inset:14px 0 26px}.skala u{position:absolute;left:25px;right:0;height:0;border-top:2px solid rgba(255,255,255,.34);text-decoration:none}.skala .d{left:0;right:25px}.skala .t{border-color:rgba(255,255,255,.8)}
+.skala s{position:absolute;right:calc(100% + 3px);top:-9px;width:18px;text-decoration:none;font-size:15px;line-height:17px;text-shadow:0 1px 3px #000}.skala .d s{right:auto;left:calc(100% + 3px);font-size:13px;color:rgba(255,255,255,.72)}
+.pedal em{position:absolute;left:0;right:0;bottom:6px;font-style:normal;font-weight:900;font-size:15px;white-space:nowrap;text-shadow:0 1px 3px #000}
+.pedal .nilai{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:2;min-width:54px;padding:7px 8px 3px;border-radius:9px;background:#fff;color:#111;font-weight:900;font-size:20px;line-height:1.1;visibility:hidden}.pedal.tekan .nilai{visibility:visible}
+.pedal.awas{box-shadow:0 0 0 4px var(--kuning)}
+#tsStir{height:var(--pad);flex:1}#tsStir::after{inset:-6px -3px calc(-10px - var(--sb)) calc(-10px - var(--sl))}
 #tsStir::before{content:"";position:absolute;left:14px;right:14px;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:rgba(255,255,255,.22)}
 #tsStir>b{position:absolute;pointer-events:none;background:#fff;border-radius:50%;left:50%;top:50%;width:58px;height:58px;margin:-29px;display:grid;place-items:center;color:#14191b}#tsStir>b svg{width:42px;height:42px}
-#arahT{display:grid;grid-template-columns:1fr 1fr;gap:8px}#arahT .tb{height:100%}#arahT svg{width:44px;height:44px}
-#barisSein{display:grid;grid-template-columns:1fr auto 1fr;gap:6px}#barisSein .tb:first-child{grid-column:1}#barisSein .tb:last-child{grid-column:3}#bMundur{grid-column:2;font-size:15px;padding:3px 12px 0}
+/* kopling: geser ke bawah untuk menekan, bidang kuning adalah titik gigit */
+#tsKopling{height:var(--pad);width:var(--kop)}#tsKopling::after{inset:-6px -3px calc(-10px - var(--sb))}
+#tsKopling .rel{position:absolute;inset:22px 0 40px;pointer-events:none}#tsKopling .zona{bottom:auto;top:28%}
+#tsKopling b{position:absolute;left:4px;right:4px;top:calc(var(--v,0)*100%);height:28px;margin-top:-14px;border-radius:8px;background:#fff;color:#111;font-weight:900;font-size:13px;line-height:31px;overflow:hidden}
+#tsKopling em{position:absolute;left:0;right:0;bottom:6px;font-style:normal;font-weight:900;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
+#barisStir{display:flex;gap:7px}#arahT{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;height:var(--pad)}#arahT .tb{height:100%}#arahT svg{width:44px;height:44px}
+#barisSein{display:flex;gap:7px}#barisSein .tb{flex:1}#bMundur{font-size:15px;padding:3px 8px 0}
 #barisSein svg{width:30px;height:30px}#tbSeinKi.on,#tbSeinKa.on{background:#2fe06f;color:#08301a}
-#barisKop{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px;align-items:center;font-size:13px;font-weight:700;background:rgba(20,25,27,.82);border-radius:10px;padding:0 0 0 9px}#barisKop .tb{min-width:44px;font-size:14px;padding:3px 4px 0}
-#tsGigi{display:flex;gap:6px}#tsGigi .tb{min-width:58px}
-.tb.saran,#gigi span.saran{background:var(--kuning);color:#111}.tak{visibility:hidden}
+#tsGigi{display:flex;gap:7px}#tsGigi .tb{flex:1;min-width:44px}
+.tb.saran,#gigi span.saran{background:var(--kuning);color:#111}.tak{display:none!important}
 .sorot{animation:sorot 1s infinite}
 @keyframes sorot{0%,100%{box-shadow:0 0 0 3px var(--kuning)}50%{box-shadow:0 0 0 7px rgba(247,197,0,.35)}}
-#pdl{display:flex;gap:8px;justify-content:flex-end}
 .sentuh #laju b{font-size:40px;height:34px}.sentuh #laju{min-width:66px}.sentuh #laju small{font-size:13px}
 .sentuh #mesinK{flex:1;width:auto;gap:5px}.sentuh #gigi span{padding:5px 0 2px;font-size:15px}.sentuh #gigi.h{display:flex}
 .sentuh #rpmB{height:8px}.sentuh #rpmT{display:none}.sentuh #klaster .sein{display:none}
 .sentuh #lampu{grid-template-columns:repeat(2,18px);gap:3px 5px}.sentuh #lampu svg{width:18px;height:18px}
 .sentuh #kT{font-size:16px;line-height:1.25}.sentuh #kK{font-size:14px;gap:4px 12px;margin-top:7px}.sentuh #kartu .bar{margin-top:9px}.sentuh #kabar p{font-size:15px;padding:8px 14px 6px}
 
-/* sentuh, posisi tegak */
-.sentuh.tegak.main #bawah{background:var(--aspal);padding:6px max(8px,var(--sr)) calc(10px + var(--sb)) max(8px,var(--sl))}
-.sentuh.tegak .tb,.sentuh.tegak .ts,.sentuh.tegak #barisKop{background:var(--aspal2)}.sentuh.tegak .tb.tekan,.sentuh.tegak .tb.on{background:#fff}.sentuh.tegak #tbSeinKi.on,.sentuh.tegak #tbSeinKa.on{background:#2fe06f}
-.sentuh.tegak #klaster{padding:4px 4px 7px;margin:0;width:100%;max-width:none;box-shadow:none;gap:12px;justify-content:space-between}
-.tegak #sentuh{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:7px 8px}.tegak:not(.sentuh) #sentuh{display:none!important}
-.tegak #kiriT{display:contents}.tegak #kananT{display:grid;gap:7px;align-content:end;grid-area:2/2/4/3}.tegak #barisKop{grid-area:1/1/2/3}.tegak #barisSein{grid-area:2/1}.tegak #tsStir,.tegak #arahT{grid-area:3/1}
-.tegak #tsStir,.tegak #arahT{height:138px}.tegak #pdl .ts{width:clamp(64px,19vw,92px);height:192px}.tegak.tigaP #pdl .ts{width:clamp(48px,14vw,72px)}.tegak.adaGigi #pdl .ts{height:138px}
-.tegak #tsGigi{justify-content:flex-end}.tegak #tsGigi .tb{min-width:0;flex:1}
+/* sentuh, posisi tegak: panel di bawah, dua jempol */
+.sentuh.tegak{--pad:clamp(128px,21vh,196px);--tb:clamp(42px,6vh,50px);--kop:clamp(50px,14vw,62px)}
+.sentuh.tegak.main #bawah{background:var(--aspal);padding:5px max(8px,var(--sr)) calc(10px + var(--sb)) max(8px,var(--sl))}
+.sentuh.tegak .tb,.sentuh.tegak .ts{background:var(--aspal2)}.sentuh.tegak .tb.tekan,.sentuh.tegak .tb.on{background:#fff}.sentuh.tegak #tbSeinKi.on,.sentuh.tegak #tbSeinKa.on{background:#2fe06f}
+.sentuh.tegak #klaster{padding:3px 4px 6px;margin:0;width:100%;max-width:none;box-shadow:none;gap:12px;justify-content:space-between}
+.sentuh.tegak #sentuh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+#kiriT,#kananT{display:grid;gap:7px}
+.sentuh.tegak .pedal{width:clamp(58px,18.5vw,96px)}.sentuh.tegak.tigaP .pedal{width:clamp(48px,13.8vw,74px)}.sentuh.tegak.tigaP .pedal em{font-size:clamp(11.500px,3.3vw,15px);letter-spacing:-.2px}.sentuh.tegak:not(.adaGigi) .pedal{height:calc(var(--pad) + var(--tb) + 7px)}
 .tegak #kartu{width:auto;right:112px;left:8px;top:calc(8px + var(--st));padding:13px 14px 12px}
 .tegak #kanan{width:92px;right:8px;top:calc(8px + var(--st))}.tegak #sudut{position:static;grid-template-columns:1fr 1fr;gap:4px;width:92px;order:-1}.tegak #sudut button{width:44px;height:44px}
 .tegak #jalan{font-size:13px;white-space:normal}.tegak #arah{grid-template-columns:20px 1fr;padding:11px 9px 8px;gap:5px}.tegak #arah svg{width:20px;height:20px}.tegak #arah b{font-size:15px;white-space:nowrap}.tegak #arah small{display:none}
 .tegak #batas{width:42px;height:42px;font:900 17px/34px Overpass,Arial,sans-serif;border-width:5px;left:-14px;bottom:-10px}
 .tegak #kabar{top:auto;left:8px;right:8px;bottom:calc(var(--panel,0px) + 12px)}.tegak #kabar.naik{bottom:calc(var(--panel,0px) + 76px)}
 
-/* sentuh, posisi rebah */
-.sentuh:not(.tegak) #klaster{position:absolute;left:50%;bottom:calc(8px + var(--sb));transform:translateX(-50%);margin:0;width:min(270px,30vw);padding:7px 12px 5px;gap:10px;background:rgba(20,25,27,.82)}.sentuh:not(.tegak) #lampu{display:none}
+/* sentuh, posisi rebah: kendali di kedua sudut, tengahnya bebas untuk melihat */
+.sentuh:not(.tegak){--pad:clamp(126px,41vh,200px);--tb:clamp(42px,12vh,52px);--kop:clamp(50px,7.6vw,66px)}
+.sentuh:not(.tegak) #sentuh{display:block}
+.sentuh:not(.tegak) #klaster{position:absolute;left:50%;bottom:calc(8px + var(--sb));transform:translateX(-50%);margin:0;width:min(270px,34vw);padding:7px 12px 5px;gap:10px;background:rgba(20,25,27,.78)}.sentuh:not(.tegak) #lampu{display:none}
 .sentuh:not(.tegak) #bAksi{bottom:calc(84px + var(--sb));min-height:48px;font-size:17px;padding-inline:14px 16px}
-.sentuh:not(.tegak) .tb{height:clamp(42px,12vh,50px)}
-.sentuh:not(.tegak) #kiriT{position:absolute;left:calc(10px + var(--sl));bottom:calc(10px + var(--sb));width:clamp(206px,30vw,300px);display:grid;gap:7px}
-.sentuh:not(.tegak) #tsStir,.sentuh:not(.tegak) #arahT{height:clamp(104px,35vh,170px)}.sentuh:not(.tegak) #arahT .tb{height:100%}
-.sentuh:not(.tegak) #kananT{position:absolute;right:calc(10px + var(--sr));bottom:calc(10px + var(--sb));display:grid;gap:7px;justify-items:end}
-.sentuh:not(.tegak) #pdl .ts{width:clamp(68px,10.4vw,98px);height:clamp(150px,50vh,230px)}.sentuh:not(.tegak).tigaP #pdl .ts{width:clamp(56px,8vw,78px)}.sentuh:not(.tegak).adaGigi #pdl .ts{height:clamp(132px,43vh,210px)}
-.sentuh:not(.tegak) #kartu{width:min(300px,32vw);padding:12px 14px 10px}.sentuh:not(.tegak) #kartu.ringkas{padding:9px 13px 8px}.sentuh:not(.tegak) #kartu.ringkas #kT{font-size:14px}
-.sentuh:not(.tegak) #kanan{width:104px}.sentuh:not(.tegak) #batas{left:auto;right:-5px;bottom:-16px;width:46px;height:46px;font:900 18px/37px Overpass,Arial,sans-serif}@media (max-height:480px) and (max-width:780px){.sentuh:not(.tegak) #kK{display:none}}@media (max-height:480px){.sentuh:not(.tegak):has(#barisKop:not([hidden])) #kK{display:none}}
+.sentuh:not(.tegak) #kiriT{position:absolute;left:calc(10px + var(--sl));bottom:calc(10px + var(--sb));width:clamp(210px,31vw,310px)}
+.sentuh:not(.tegak) #kananT{position:absolute;right:calc(10px + var(--sr));bottom:calc(10px + var(--sb))}
+.sentuh:not(.tegak) .pedal{width:clamp(66px,10vw,98px)}.sentuh:not(.tegak).tigaP .pedal{width:clamp(56px,8.2vw,80px)}.sentuh:not(.tegak):not(.adaGigi) .pedal{height:calc(var(--pad) + var(--tb) + 7px)}
+.sentuh:not(.tegak) #kartu{width:min(300px,32vw);padding:12px 14px 10px}.sentuh:not(.tegak) #kAtas{font-size:clamp(11.500px,1.9vw,14px);white-space:nowrap;gap:6px}.sentuh:not(.tegak) #kartu.ringkas{padding:9px 13px 8px}.sentuh:not(.tegak) #kartu.ringkas #kT{font-size:14px}
+.sentuh:not(.tegak) #kanan{width:104px}.sentuh:not(.tegak) #batas{left:auto;right:-5px;bottom:-16px;width:46px;height:46px;font:900 18px/37px Overpass,Arial,sans-serif}@media (max-height:480px){.sentuh:not(.tegak) #kK{display:none}}
 .sentuh:not(.tegak) #kabar{top:calc(10px + var(--st));left:calc(min(300px,32vw) + 22px + var(--sl));right:calc(178px + var(--sr))}
 .sentuh:not(.tegak) #arah{position:absolute;right:calc(100% + 8px);top:110px;width:108px;grid-template-columns:26px 1fr;padding:10px 10px 7px;gap:6px}.sentuh:not(.tegak) #arah svg{width:26px;height:26px}.sentuh:not(.tegak) #arah b{font-size:16px;white-space:nowrap}.sentuh:not(.tegak) #arah small,.sentuh:not(.tegak) #jalan{display:none}
+
+.sentuh:not(.tegak).tigaP .pedal em{font-size:clamp(11.500px,1.75vw,15px);letter-spacing:-.2px}
+@media (max-height:385px){.sentuh:not(.tegak) #sudut button{width:44px;height:44px}.sentuh:not(.tegak) #arah{top:97px;padding:7px 10px 4px}}
+
+/* panel atur kamera */
+#aturK{position:absolute;z-index:3;top:calc(12px + var(--st));right:calc(12px + var(--sr));width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px - var(--st) - var(--sb));background:var(--hijau);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
+#aturK::after{content:"";position:absolute;inset:6px;border:2px solid #fff;border-radius:10px;pointer-events:none}
+#aturK h2{font-size:21px;padding:21px 22px 2px}#aturK>p{padding:0 22px 4px;font-size:14px;line-height:1.3;color:var(--redup)}
+#akIsi{overflow:auto;margin:4px 9px 0;padding:0 13px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.5) transparent}.geserK{display:grid;grid-template-columns:1fr auto;font-size:15px;font-weight:700;line-height:1.2;padding-top:7px}.geserK output{font-weight:800}.geserK input{grid-column:1/-1;height:32px}
+#akKaki{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 22px 22px}#akKaki button{min-height:46px;font-size:16px;padding-inline:8px}
+.atur #hud{visibility:hidden}
+.tegak #aturK{top:auto;bottom:calc(8px + var(--sb));left:8px;right:8px;width:auto;max-height:44%}
+.sentuh .geserK{grid-template-columns:112px minmax(0,1fr) 52px;align-items:center;column-gap:10px;padding:0;font-size:14px}.sentuh .geserK label{grid-area:1/1}.sentuh .geserK input{grid-area:1/2;height:44px}.sentuh .geserK output{grid-area:1/3;text-align:right}
 
 /* dialog */
 dialog{border:0;padding:0;margin:auto;width:min(600px,calc(100% - 20px));max-height:calc(100% - 20px);color:#fff;background:var(--hijau);border-radius:14px;overflow:hidden}
@@ -213,7 +236,9 @@ dialog::after{content:"";position:absolute;inset:7px;border:3px solid #fff;borde
 .isi h3{margin:22px 0 8px}.isi>p{margin-top:10px}.isi:focus-visible{outline:0}
 .tombol2{display:grid;gap:10px;margin-top:20px}.tombol2 button{width:100%}
 .setel{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,46%);gap:6px 18px;align-items:center;padding:12px 0;border-top:1px solid rgba(255,255,255,.28)}
-#sIsi{margin-top:16px}.setel small{display:block;font-size:14px;color:var(--redup);line-height:1.3}
+#sIsi{margin-top:12px}#sIsi section{margin-top:22px}#sIsi section:first-child{margin-top:0}#sIsi h3{margin:0 0 8px}#sIsi section>.catat{margin-bottom:10px}.setel.lebar{grid-template-columns:minmax(0,1fr)!important}.setel.lebar small{min-height:38px}.setel .tb{justify-self:end;min-width:110px}
+.setel.rapat{grid-template-columns:112px minmax(0,1fr)!important;padding:7px 0}.rapat .pilih{flex-wrap:nowrap;gap:4px}.rapat .pilih label{flex:1 1 0}.rapat .pilih span{min-height:40px;padding:4px 2px 2px!important}.rapat .pilih label:last-child{flex:1.7 1 0}@media (max-width:480px){.setel.rapat{grid-template-columns:minmax(0,1fr)!important}}
+.setel small{display:block;font-size:14px;color:var(--redup);line-height:1.3}
 .setel .pilih span{align-items:center;padding-inline:8px}
 input[type=range]{width:100%;height:44px;accent-color:var(--kuning);background:none}
 input[type=checkbox]{appearance:none;-webkit-appearance:none;justify-self:end;width:62px;height:34px;border-radius:17px;background:var(--tua);border:2px solid #fff;position:relative;cursor:pointer;margin:5px 0}
@@ -221,7 +246,7 @@ input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width
 input[type=checkbox]:checked{background:var(--kuning)}input[type=checkbox]:checked::before{transform:translateX(28px);background:#111}
 .kunci{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px 22px}
 .kunci div{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;line-height:1.25}.kunci dt{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
-.kunci dt svg{width:28px;height:28px}
+.kunci dt svg{width:28px;height:28px}.kunci.lebar{grid-template-columns:1fr}.kunci.lebar div{align-items:start}
 #hNilai{display:flex;align-items:flex-end;gap:18px;margin:16px 0 6px}#hNilai b{font-size:92px;font-weight:900;line-height:.74;font-variant-numeric:tabular-nums}
 #hNilai .bintang svg{width:40px;height:40px}
 #hFakta{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px 16px;margin-top:20px;padding-top:12px;border-top:1px solid rgba(255,255,255,.4)}#hFakta dt{font-size:14px;color:var(--redup)}#hFakta dd{font-weight:800;font-size:20px}
@@ -249,7 +274,7 @@ input[type=checkbox]:checked{background:var(--kuning)}input[type=checkbox]:check
 #menuKaki{grid-area:3/2;grid-template-columns:1.5fr auto auto;gap:7px;margin-left:3px;padding:8px calc(12px + var(--sr)) calc(10px + var(--sb)) 12px}#menuKaki button{white-space:nowrap;font-size:16px;min-height:46px;padding-inline:9px}#menuKaki .utama{grid-column:auto}
 #dSetel .kaki,#dBantu .kaki{position:absolute;z-index:2;top:16px;right:22px;padding:0}@media (max-height:340px){#menu h1{display:none}}#dSetel .kaki button,#dBantu .kaki button{flex:none;min-height:44px;padding-inline:24px}#dSetel .isi,#dBantu .isi{margin-bottom:10px;padding-top:0}#dSetel h2,#dBantu h2{position:sticky;z-index:1;top:0;padding:16px 0 10px;min-height:60px;background:var(--hijau)}
 dialog{width:min(820px,calc(100% - 20px))}.kunci{grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}.isi{padding:12px 16px 8px}.isi h2{font-size:24px}.kaki{padding:8px 26px 22px}.kaki .utama{min-height:46px}
-#sIsi{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 24px;align-items:start;margin-top:0}#sIsi .setel{grid-template-columns:minmax(0,1fr)}#sIsi .setel:has(input[type=checkbox]){grid-template-columns:minmax(0,1fr) auto}}
+#sIsi{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 24px;align-items:start;margin-top:0}#sIsi .setel{grid-template-columns:minmax(0,1fr)}#sIsi .setel:has(input[type=checkbox]){grid-template-columns:minmax(0,1fr) auto}#sIsi section,#sIsi section:first-child{margin:6px 0 14px}}
 @media (max-height:480px) and (max-width:760px) and (orientation:landscape){#mMulai span{display:none}#tab button{font-size:15px}#mBebas fieldset{grid-template-columns:minmax(0,1fr);gap:4px}#mBebas legend{padding:0}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.sorot{box-shadow:0 0 0 4px var(--kuning)}}
 </style>
@@ -298,23 +323,26 @@ dialog{width:min(820px,calc(100% - 20px))}.kunci{grid-template-columns:repeat(au
     </div>
     <div id="sentuh">
       <div id="kiriT">
-        <div id="barisKop" role="group" aria-label="Kopling"><span>Kopling</span><button class="tb" data-k="penuh">Penuh</button><button class="tb" data-k="setengah">½</button><button class="tb" data-k="lepas">Lepas</button></div>
-        <div id="barisSein"><button class="tb" id="tbSeinKi" aria-label="Sein kiri"></button><button class="tb tak" id="bMundur">Mundur</button><button class="tb" id="tbSeinKa" aria-label="Sein kanan"></button></div>
-        <div class="ts" id="tsStir" role="slider" aria-label="Setir" aria-valuenow="0"><b></b></div>
-        <div id="arahT"><button class="tb" id="tsKi" aria-label="Belok kiri"></button><button class="tb" id="tsKa" aria-label="Belok kanan"></button></div>
+        <div id="barisSein"><button class="tb" id="tbSeinKi" aria-label="Sein kiri"></button><button class="tb" id="tsKlakson" aria-label="Klakson"></button><button class="tb tak" id="bMundur">Mundur</button><button class="tb" id="tbSeinKa" aria-label="Sein kanan"></button></div>
+        <div id="barisStir">
+          <div class="ts" id="tsStir" role="slider" aria-label="Setir" aria-valuenow="0"><b></b></div>
+          <div id="arahT"><button class="tb" id="tsKi" aria-label="Belok kiri"></button><button class="tb" id="tsKa" aria-label="Belok kanan"></button></div>
+          <div class="ts" id="tsKopling" role="slider" aria-label="Kopling" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="rel"><div class="zona"></div><b></b></div><em>Kopling</em></div>
+        </div>
       </div>
       <div id="kananT">
         <div id="tsGigi"><button class="tb" id="tsTurun" aria-label="Gigi turun"></button><button class="tb" id="tsNetral" aria-label="Netral">N</button><button class="tb" id="tsNaik" aria-label="Gigi naik"></button></div>
-        <div id="pdl"><div class="ts pedal" id="tsRem" role="slider" aria-label="Rem" aria-valuenow="0"><i></i><span class="pn">Penuh</span><span class="st">Setengah</span><em>Rem</em></div><div class="ts pedal" id="tsRemD" role="slider" aria-label="Rem depan" aria-valuenow="0"><i></i><span class="pn">Penuh</span><span class="st">Setengah</span><em>Rem dpn</em></div><div class="ts pedal" id="tsGas" role="slider" aria-label="Gas" aria-valuenow="0"><i></i><span class="pn">Penuh</span><span class="st">Setengah</span><em>Gas</em></div></div>
+        <div id="pdl"></div>
       </div>
     </div>
   </div>
   <button id="bAksi" hidden><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span><kbd>Enter</kbd></button>
   <div id="laci" hidden><div id="laciIsi"></div></div>
 </div>
+<section id="aturK" aria-labelledby="akJ" hidden><h2 id="akJ">Atur kamera</h2><p>Geser layar untuk mengubah arah pandang.</p><div id="akIsi"></div><div id="akKaki"><button id="akUlang" class="biasa">Ke awal</button><button id="akSelesai" class="utama">Selesai</button></div></section>
 <div id="tirai">Menyiapkan jalan</div>
 
-<dialog id="dJeda" aria-labelledby="jJ"><div class="isi"><h2 id="jJ">Berhenti sebentar</h2><p id="jT"></p><div class="tombol2"><button id="jLanjut" class="utama" autofocus>Lanjutkan</button><button id="jUlang" class="biasa">Ulangi dari awal</button><button id="jJalan" class="biasa">Kembali ke jalan</button><button id="jSetel" class="biasa">Setelan</button><button id="jBantu" class="biasa">Cara main</button><button id="jKeluar" class="biasa">Selesai dan ke menu</button></div></div><div class="kaki" style="padding-top:0"></div></dialog>
+<dialog id="dJeda" aria-labelledby="jJ"><div class="isi"><h2 id="jJ">Berhenti sebentar</h2><p id="jT"></p><div class="tombol2"><button id="jLanjut" class="utama" autofocus>Lanjutkan</button><button id="jUlang" class="biasa">Ulangi dari awal</button><button id="jJalan" class="biasa">Kembali ke jalan</button><button id="jKamera" class="biasa">Atur kamera</button><button id="jSetel" class="biasa">Setelan</button><button id="jBantu" class="biasa">Cara main</button><button id="jKeluar" class="biasa">Selesai dan ke menu</button></div></div><div class="kaki" style="padding-top:0"></div></dialog>
 <dialog id="dSetel" aria-labelledby="sJ"><div class="isi"><h2 id="sJ">Setelan</h2><div id="sIsi"></div></div><div class="kaki"><button class="utama" data-tutup autofocus>Simpan</button></div></dialog>
 <dialog id="dBantu" aria-labelledby="bJ"><div class="isi"><h2 id="bJ">Cara main</h2><div id="bIsi"></div></div><div class="kaki"><button class="utama" data-tutup autofocus>Mengerti</button></div></dialog>
 <dialog id="dHasil" aria-labelledby="hJ"><div class="isi"><h2 id="hJ"></h2><p id="hT"></p><div id="hNilai"><b id="hN"></b><div class="bintang" id="hB"></div></div><dl id="hFakta"></dl><div id="hLanggar"></div></div><div class="kaki"><button id="hLanjut" class="utama"></button><button id="hUlang" class="biasa">Ulangi</button><button id="hMenu" class="biasa">Menu</button></div></dialog>
@@ -325,7 +353,7 @@ dialog{width:min(820px,calc(100% - 20px))}.kunci{grid-template-columns:repeat(au
 const T = document.getElementById('muatT'), B = document.getElementById('muatB'), ulang = document.getElementById('muatU');
 const gagal = t => { T.textContent = t; ulang.hidden = false; ulang.onclick = () => location.reload(); };
 window.lapor = (t, p) => { T.textContent = t; B.style.width = Math.round(p * 100) + '%'; };
-const BERKAS = [['util', 1], ['jaringan', 1], ['fisika', 1], ['bentuk', 1], ['bahan', 1], ['papan', 1], ['dunia', 1], ['flora', 1], ['bangunan', 1], ['rintangan', 1], ['mesin', 1], ['model', 1], ['mobil', 1], ['lalin', 1], ['gambar', 1], ['pemain', 1], ['kejadian', 1], ['hambatan', 1], ['kendali', 1], ['aturan', 1], ['pelajaran', 1], ['suara', 1], ['hud', 1], ['menu', 1], ['utama', 1], ['data-langit', 10], ['data-tekstur', 60]];
+const BERKAS = [['util', 1], ['jaringan', 1], ['fisika', 1], ['bentuk', 1], ['bahan', 1], ['papan', 1], ['dunia', 1], ['flora', 1], ['bangunan', 1], ['rintangan', 1], ['mesin', 1], ['model', 1], ['mobil', 1], ['lalin', 1], ['partikel', 1], ['gambar', 1], ['pemain', 1], ['kamera', 1], ['kejadian', 1], ['hambatan', 1], ['puncak', 1], ['bahaya', 1], ['kendali', 1], ['aturan', 1], ['pelajaran', 1], ['suara', 1], ['hud', 1], ['menu', 1], ['utama', 1], ['data-suara', 23], ['data-langit', 10], ['data-tekstur', 60]];
 const muat = n => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + n + '.js'; s.async = false; s.onload = ok; s.onerror = () => no(new Error(n)); document.head.append(s); });
 try {
   let n = 0; const total = BERKAS.reduce((a, b) => a + b[1], 0), tiga = import('three').then(m => { window.THREE = m; });
